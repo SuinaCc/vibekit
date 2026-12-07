@@ -23,6 +23,7 @@ import {
   pair,
   renamePlan,
   round2,
+  tripCities,
   tripSpan,
 } from './invoice/parse';
 import {
@@ -234,9 +235,13 @@ export class InvoiceService {
     const span = tripSpan(invoices);
     const who = config.name || guessName(texts);
     const dest = config.dest || guessDest(invoices, config);
-    const outName = makeOutName(config.eid, span, who, dest);
+    // 跨多个城市出差时，标题/文件名里不写单一目的地，避免只体现其中一个城市。
+    const cities = tripCities(invoices, config);
+    const multiDest = !config.dest && cities.length > 2;
+    const titleDest = multiDest ? '' : dest;
+    const outName = makeOutName(config.eid, span, who, titleDest);
     const title = span[0] && span[1]
-      ? `${span[0].y}-${pad2(span[0].m)}-${pad2(span[0].d)}-~${span[1].y}-${pad2(span[1].m)}-${pad2(span[1].d)}${who}${dest}出差报销单`
+      ? `${span[0].y}-${pad2(span[0].m)}-${pad2(span[0].d)}-~${span[1].y}-${pad2(span[1].m)}-${pad2(span[1].d)}${who}${titleDest}出差报销单`
       : path.basename(folder.replace(/[\\/]+$/, ''));
 
     const lines: string[] = [];
@@ -246,7 +251,7 @@ export class InvoiceService {
     add(`识别到 发票 ${invoices.length} 张, 行程单 ${trips.length} 张`);
     if (span[0] && span[1]) add(`行程区间: ${fmtDate(span[0])} ~ ${fmtDate(span[1])}`);
     add(`姓名识别: ${who || '(未识别)'}`);
-    add(`目的地识别: ${dest || '(未识别)'}`);
+    add(`目的地识别: ${multiDest ? '多个城市（标题不写地名）' : dest || '(未识别)'}`);
     if (!config.selfKeywords.length) add('提示: 未配置自己公司名(self_keywords), 销售方可能识别不准。');
     if (!config.eid) add('提示: 未设置工号, 文件名将不含工号前缀。');
     add('='.repeat(68));

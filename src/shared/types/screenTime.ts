@@ -117,7 +117,11 @@ export function prettyAppName(exe: string): string {
     wpscloudsvr: 'WPS 云服务',
     cloudmusic: '网易云音乐',
     potplayer: 'PotPlayer',
-    'vibekit': 'VibeKit',
+    vibekit: 'VibeKit',
+    aero: 'VibeKit',
+    // Dev builds run as electron.exe; without this the dashboard calls the
+    // host app "Electron".
+    electron: 'VibeKit',
   };
   if (SPECIALS[key]) return SPECIALS[key];
   return key.charAt(0).toUpperCase() + key.slice(1);
@@ -126,7 +130,7 @@ export function prettyAppName(exe: string): string {
 export function classifyApp(exe: string): ScreenTimeCategory {
   const key = normalizeExe(exe);
   if (!key) return 'other';
-  if (key === 'vibekit') return 'vibekit';
+  if (key === 'vibekit' || key === 'aero' || key === 'electron') return 'vibekit';
   const IDE = ['code', 'devenv', 'idea64', 'webstorm64', 'pycharm64', 'goland64', 'clion64', 'rider64', 'datagrip64', 'sublime_text', 'notepad++', 'notepadpp', 'cursor', 'windsurf', 'jetbrains'];
   const BROWSER = ['chrome', 'msedge', 'firefox', 'opera', 'brave', 'vivaldi', '360se', '360chrome', 'sogouexplorer', 'qqbrowser', 'ucbrowser'];
   const CHAT = ['wechat', 'weixin', 'qq', 'dingtalk', 'feishu', 'lark', 'telegram', 'discord', 'slack', 'teams', 'wemeet', 'telegramdesktop'];

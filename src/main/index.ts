@@ -54,12 +54,34 @@ let tray: Tray | null = null;
 
 const isDev = !app.isPackaged;
 
+app.setName('VibeKit');
+
 // Windows toast notifications need an AppUserModelID that matches the
 // installed Start Menu shortcut. Packaged builds use electron-builder's appId;
-// in development, point Windows at the Electron executable itself.
+// dev builds get their own id so the taskbar doesn't label windows "Electron".
 if (process.platform === 'win32') {
-  app.setAppUserModelId(isDev ? process.execPath : 'com.vibekit.app');
+  app.setAppUserModelId(isDev ? 'com.vibekit.app.dev' : 'com.vibekit.app');
 }
+
+// The BrowserWindow `icon` option alone is not enough on Windows taskbars:
+// without per-window app details, dev windows are grouped under electron.exe
+// and show the Electron logo. Apply the real icon and name to every window.
+app.on('browser-window-created', (_event, win) => {
+  if (process.platform !== 'win32') return;
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.png')
+    : path.join(app.getAppPath(), 'build', 'icon.png');
+  try { win.setIcon(iconPath); } catch { /* icon missing */ }
+  try {
+    win.setAppDetails({
+      appId: isDev ? 'com.vibekit.app.dev' : 'com.vibekit.app',
+      appIconPath: iconPath,
+      appIconIndex: 0,
+      relaunchCommand: process.execPath,
+      relaunchDisplayName: 'VibeKit',
+    });
+  } catch { /* unsupported on this Electron build */ }
+});
 
 // The renderer and plugins are served through app://. Mark it as a standard,
 // secure, CORS-enabled scheme so packaged renderer assets can load.

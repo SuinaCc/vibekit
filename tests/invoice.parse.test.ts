@@ -17,8 +17,11 @@ import {
   buildRows,
   assignNumbers,
   makeOutName,
+  pair,
+  tripCities,
   round2,
   type InvoiceRecord,
+  type TripRecord,
 } from '../src/main/services/invoice/parse';
 
 const SELF = normalizeConfig({ selfKeywords: ['中航信'] } as never);
@@ -132,6 +135,13 @@ describe('classify 分类', () => {
   it('网约车服务', () => {
     expect(classify('网约车运输服务')).toBe('didi');
   });
+  it('滴滴子公司开票主体', () => {
+    expect(classify('名称：成都滴滴优行科技有限公司 *交通运输服务*客运服务费')).toBe('didi');
+    expect(classify('名称：上海滴滴畅行科技有限公司 旅客运输服务')).toBe('didi');
+  });
+  it('交通卡充值（天府通）', () => {
+    expect(classify('成都天府通金融支付股份有限公司 *预付卡销售*预付卡充值')).toBe('transit');
+  });
   it('机票代订', () => {
     expect(classify('代订机票经纪代理服务')).toBe('flight');
   });
@@ -211,6 +221,47 @@ describe('parseTrips 滴滴行程单', () => {
   });
 });
 
+describe('pair 行程单配对', () => {
+  function invoice(file: string, seller: string, amount: number): InvoiceRecord {
+    return {
+      file,
+      path: `/tmp/${file}`,
+      folder: '/tmp',
+      mtimeMs: 0,
+      size: 0,
+      kind: 'didi',
+      amount,
+      date: { y: 2026, m: 12, d: 4 },
+      no: '',
+      seller,
+      raw: '',
+      trip: null,
+    };
+  }
+  function trip(file: string, total: number, city: string): TripRecord {
+    return {
+      file,
+      total,
+      trips: [{ date: '11-25', from: 'A', to: 'B', amount: total, city }],
+      raw: '',
+    };
+  }
+  it('同金额行程单按城市消歧', () => {
+    const invoices = [
+      invoice('261204_24.40_成都滴滴优行科技有限公司.pdf', '成都滴滴优行科技有限公司', 24.4),
+      invoice('261204_24.40_杭州滴滴出行科技有限公司.pdf', '杭州滴滴出行科技有限公司', 24.4),
+    ];
+    const trips = [
+      trip('261204_24.40_成都滴滴优行科技有限公司_行程单.pdf', 24.4, '成都'),
+      trip('261204_24.40_杭州滴滴出行科技有限公司_行程单.pdf', 24.4, '杭州'),
+    ];
+    const warnings = pair(invoices, trips);
+    expect(invoices[0].trip?.file).toBe('261204_24.40_成都滴滴优行科技有限公司_行程单.pdf');
+    expect(invoices[1].trip?.file).toBe('261204_24.40_杭州滴滴出行科技有限公司_行程单.pdf');
+    expect(warnings).toEqual([]);
+  });
+});
+
 describe('normalizeConfig', () => {
   it('解析地名别名（含数组键）', () => {
     const config = normalizeConfig({ places: [[['杭电', '杭州电子科大'], '研究所'], ['汉庭', '酒店']] } as never);
@@ -257,6 +308,48 @@ describe('noteOverrides 备注覆写', () => {
     const { periods } = assignNumbers(invoices);
     const rows = buildRows(invoices, periods, normalizeConfig(undefined));
     expect(rows[0].note).toBe('汉庭酒店杭州 0571-87654321');
+  });
+});
+
+describe('tripCities 出差城市集合', () => {
+  function invoice(kind: InvoiceRecord['kind'], extra: Partial<InvoiceRecord> = {}): InvoiceRecord {
+    return {
+      file: 'x.pdf',
+      path: '/tmp/x.pdf',
+      folder: '/tmp',
+      mtimeMs: 0,
+      size: 0,
+      kind,
+      amount: 0,
+      date: null,
+      no: '',
+      seller: '',
+      raw: '',
+      trip: null,
+      ...extra,
+    };
+  }
+  it('单地往返只算 2 个城市（含出发地）', () => {
+    const invoices = [
+      invoice('train', { train: [{ y: 2026, m: 3, d: 5 }, '武汉站', '杭州东站', 'G586', '二等座'] }),
+      invoice('didi', {
+        trip: { file: 't.pdf', total: 10, raw: '', trips: [{ date: '03-05', from: 'A', to: 'B', amount: 10, city: '杭州' }] },
+      }),
+    ];
+    expect(tripCities(invoices, normalizeConfig(undefined)).sort()).toEqual(['杭州', '武汉']);
+  });
+  it('多地出差城市数大于 2', () => {
+    const invoices = [
+      invoice('didi', {
+        trip: { file: 't.pdf', total: 10, raw: '', trips: [
+          { date: '03-05', from: 'A', to: 'B', amount: 10, city: '上海' },
+          { date: '03-06', from: 'A', to: 'B', amount: 10, city: '成都' },
+          { date: '03-07', from: 'A', to: 'B', amount: 10, city: '杭州' },
+        ] },
+      }),
+      invoice('train', { train: [{ y: 2026, m: 3, d: 5 }, '武汉站', '上海南站', 'G586', '二等座'] }),
+    ];
+    expect(tripCities(invoices, normalizeConfig(undefined)).sort()).toEqual(['上海', '杭州', '武汉', '成都'].sort());
   });
 });
 

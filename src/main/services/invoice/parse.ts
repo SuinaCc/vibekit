@@ -8,7 +8,7 @@ import type {
 } from '@shared';
 
 export type DateParts = { y: number; m: number; d: number };
-export type Kind = 'didi' | 'train' | 'flight' | 'hotel' | 'other';
+export type Kind = 'didi' | 'transit' | 'train' | 'flight' | 'hotel' | 'other';
 
 export interface PlaceAlias {
   keys: string[];
@@ -75,7 +75,9 @@ export interface Row {
 }
 
 const HEADERS = ['开始日期', '结束日期', '天数', '单位简称', '项目名称', '说明', '金额', '备注', '发票类型'];
-const CAT_RANK: Record<Kind, number> = { didi: 0, train: 1, flight: 1, hotel: 2, other: 3 };
+const CAT_RANK: Record<Kind, number> = { didi: 0, transit: 0, train: 1, flight: 1, hotel: 2, other: 3 };
+// 滴滴开票主体有很多子公司（滴滴优行、滴滴畅行、滴滴出行…），统一用“滴滴”匹配。
+const RIDE_HAILING = ['滴滴', '花小猪', '曹操出行', 'T3出行', '首汽约车', '高德打车', '美团打车', '享道出行', '如祺出行', '万顺叫车', '风韵出行'];
 const HOTEL_KEYS = ['酒店', '宾馆', '旅馆', '民宿', '公寓'];
 const HUB_RE = /([一-龥]{2,6}(?:站|机场))/;
 const CITY_PREFIXES = ['武汉', '杭州', '上海', '北京', '南京', '宁波', '广州', '深圳', '成都', '西安', '哈尔滨', '舟山', '苏州', '合肥', '长沙', '郑州'];
@@ -414,8 +416,10 @@ export function classify(cell: string, fileName = ''): Kind {
   if (text.includes('铁路') || text.includes('12306') || text.includes('电子客票') || text.includes('火车票') || text.includes('车次')) {
     return 'train';
   }
-  if (text.toLowerCase().includes('didi') || text.includes('滴滴出行') || text.includes('风韵出行')) return 'didi';
+  if (text.toLowerCase().includes('didi') || RIDE_HAILING.some((key) => text.includes(key))) return 'didi';
   if (text.includes('万合') || text.includes('顺励') || text.includes('网约车') || text.includes('汽车租赁')) return 'didi';
+  // 交通卡/一卡通充值（如天府通）：发票项目是“预付卡充值”，但属于市内交通支出。
+  if (text.includes('天府通') || text.includes('交通卡') || text.includes('一卡通')) return 'transit';
   if (text.includes('代订机票') || text.includes('经纪代理服务')) return 'flight';
   if (text.includes('酒店') || text.includes('住宿服务')) return 'hotel';
   return 'other';
@@ -446,19 +450,38 @@ export function parseTrain(cell: string): [DateParts | null, string, string, str
   return [date, from, to, trainNo, seatMatch ? seatMatch[1] : ''];
 }
 
+// 同金额行程单有多张时，用发票销售方/文件名里的城市与行程单城市对齐，
+// 避免“成都的发票配到杭州的行程单”。
+function tripCityScore(invoice: InvoiceRecord, trip: TripRecord): number {
+  let score = 0;
+  for (const city of new Set(trip.trips.map((item) => item.city).filter(Boolean))) {
+    if (invoice.seller.includes(city)) score += 2;
+    if (invoice.file.includes(city)) score += 1;
+  }
+  return score;
+}
+
 export function pair(invoices: InvoiceRecord[], trips: TripRecord[]): string[] {
   const warnings: string[] = [];
   const pool = [...trips];
   for (const invoice of invoices) {
     if (invoice.kind !== 'didi') continue;
     const candidates = pool.filter((trip) => trip.total !== null && invoice.amount !== null && Math.abs(trip.total - invoice.amount) < 0.01);
-    if (candidates.length === 1) {
-      invoice.trip = candidates[0];
-      pool.splice(pool.indexOf(candidates[0]), 1);
-    } else if (candidates.length > 1) {
-      invoice.trip = candidates[0];
-      pool.splice(pool.indexOf(candidates[0]), 1);
-      warnings.push(`${invoice.file} 有 ${candidates.length} 张金额相同的行程单, 已按文件顺序取第 1 张`);
+    if (candidates.length) {
+      let best = candidates[0];
+      let bestScore = tripCityScore(invoice, best);
+      for (const candidate of candidates.slice(1)) {
+        const score = tripCityScore(invoice, candidate);
+        if (score > bestScore) {
+          best = candidate;
+          bestScore = score;
+        }
+      }
+      invoice.trip = best;
+      pool.splice(pool.indexOf(best), 1);
+      if (candidates.length > 1 && bestScore === 0) {
+        warnings.push(`${invoice.file} 有 ${candidates.length} 张金额相同的行程单, 已按文件顺序取第 1 张`);
+      }
     } else {
       warnings.push(`${invoice.file} 未找到金额匹配的行程单 (票面 ${(invoice.amount ?? 0).toFixed(2)}), 该发票的出行日期需手工确认`);
     }
@@ -499,6 +522,7 @@ function earliest(invoice: InvoiceRecord, hotelStart: Map<string, DateParts | nu
     return dp(parseInt(invoice.flight[0], 10), parseInt(invoice.flight[1], 10), parseInt(invoice.flight[2], 10));
   }
   if (invoice.kind === 'train' && invoice.train?.[0]) return invoice.train[0];
+  if (invoice.kind === 'transit') return invoice.date;
   if (invoice.kind === 'hotel') return hotelStart.get(invoice.file) ?? invoice.date;
   return null;
 }
@@ -629,6 +653,8 @@ export function buildRows(
       const city = sellerCity(invoice.seller, config);
       const note = [hotelDisplayName(invoice), invoice.tel].filter(Boolean).join(' ');
       push(start, end, days, city ? `${city}酒店` : '酒店', invoice.amount, note);
+    } else if (invoice.kind === 'transit') {
+      push(invoice.date, invoice.date, '1天', '市内交通', invoice.amount);
     } else {
       push(invoice.date, invoice.date, '1天', '其他费用', invoice.amount);
     }
@@ -663,6 +689,34 @@ export function guessName(texts: string[]): string {
     if (match) return match[1];
   }
   return '';
+}
+
+// 出差涉及的城市集合（打车行程城市 + 火车/航班起降城市）。含出发地，
+// 单地往返通常是 2 个城市；大于 2 说明是多个出差地点。
+export function tripCities(invoices: InvoiceRecord[], config: ParseConfig): string[] {
+  const cities = new Set<string>();
+  for (const invoice of invoices) {
+    if (invoice.kind === 'didi' && invoice.trip) {
+      for (const trip of invoice.trip.trips) {
+        if (trip.city) cities.add(trip.city);
+      }
+    }
+    if (invoice.kind === 'train' && invoice.train) {
+      for (const point of [invoice.train[1], invoice.train[2]]) {
+        for (const city of config.cities) {
+          if ((point || '').includes(city)) cities.add(city);
+        }
+      }
+    }
+    if (invoice.kind === 'flight' && invoice.flight) {
+      for (const point of [invoice.flight[3], invoice.flight[4]]) {
+        for (const city of config.cities) {
+          if ((point || '').includes(city)) cities.add(city);
+        }
+      }
+    }
+  }
+  return [...cities];
 }
 
 export function guessDest(invoices: InvoiceRecord[], config: ParseConfig): string {

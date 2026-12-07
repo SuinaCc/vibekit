@@ -76,41 +76,46 @@
   .now-title { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
   /* hour distribution */
-  .hours { display: flex; align-items: flex-end; gap: 3px; height: 110px; padding: 4px 2px 0; }
-  .hour-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 100%; position: relative; }
+  .hours { display: flex; align-items: flex-end; gap: 4px; height: 104px; padding: 2px 0 0; }
+  .hour-col {
+    flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%;
+    border-radius: 6px 6px 3px 3px; transition: background .12s;
+  }
+  .hour-col:hover { background: rgba(255,255,255,.045); }
   .hour-bar {
     width: 100%; border-radius: 4px 4px 2px 2px; min-height: 2px;
     background: linear-gradient(180deg, var(--accent-2), var(--accent));
-    opacity: .85; transition: opacity .15s;
+    opacity: .85; transition: opacity .12s, filter .12s;
   }
   .hour-bar.peak { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
-  .hour-col:hover .hour-bar { opacity: 1; }
-  .hour-labels { display: flex; gap: 3px; margin-top: 6px; }
+  .hour-col:hover .hour-bar { opacity: 1; filter: brightness(1.2); }
+  .hour-labels { display: flex; gap: 4px; margin-top: 6px; }
   .hour-labels span { flex: 1; text-align: center; font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .hours-tip {
-    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-    background: rgba(20,21,40,.95); border: 1px solid var(--border); border-radius: 8px;
-    padding: 4px 9px; font-size: 10px; color: var(--text); white-space: nowrap;
-    pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 5;
-  }
-  .hour-col:hover .hours-tip { opacity: 1; }
+  .hint-live { color: var(--accent-light); font-variant-numeric: tabular-nums; }
 
   /* category donut */
-  .cat-flex { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-  .donut-wrap { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+  .cat-flex { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; align-items: center; }
+  .donut-wrap { position: relative; width: 170px; height: 170px; }
   .donut-center {
     position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 2px;
+    align-items: center; justify-content: center; gap: 3px;
   }
-  .donut-center .num { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .donut-center .lbl { font-size: 10px; color: var(--muted); }
-  .cat-legend { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
-  .cat-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-  .cat-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-  .cat-name { width: 72px; color: var(--text-2); }
-  .cat-barwrap { flex: 1; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
-  .cat-bar { height: 100%; border-radius: 3px; }
-  .cat-min { width: 64px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .donut-center .num { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .donut-center .lbl { font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+  .cat-legend { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .cat-row {
+    display: grid; grid-template-columns: 10px minmax(64px, 96px) minmax(0, 1fr) auto;
+    align-items: center; gap: 10px; font-size: 12px; padding: 2px 0;
+  }
+  .cat-dot { width: 10px; height: 10px; border-radius: 3px; }
+  .cat-name { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-barwrap { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .cat-bar { height: 100%; border-radius: 4px; }
+  .cat-min { min-width: 88px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 640px) {
+    .cat-flex { grid-template-columns: 1fr; justify-items: center; }
+    .cat-legend { width: 100%; }
+  }
 
   /* app ranking */
   .rank-row {
@@ -132,12 +137,19 @@
   .rank-min { width: 68px; text-align: right; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
   /* 7-day trend */
-  .trend { display: flex; align-items: flex-end; gap: 10px; height: 120px; padding-top: 4px; }
-  .trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-  .trend-stack { width: 100%; max-width: 42px; display: flex; flex-direction: column-reverse; border-radius: 6px; overflow: hidden; }
-  .trend-seg { width: 100%; }
-  .trend-day { font-size: 10px; color: var(--muted); }
-  .trend-min { font-size: 10px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .trend-chart { display: block; width: 100%; height: auto; overflow: visible; }
+  .trend-chart .t-grid { stroke: rgba(255,255,255,.06); stroke-width: 1; }
+  .trend-chart .t-area { fill: url(#trendArea); }
+  .trend-chart .t-line {
+    fill: none; stroke: var(--accent); stroke-width: 2.5;
+    stroke-linejoin: round; stroke-linecap: round;
+    filter: drop-shadow(0 4px 10px rgba(99,102,241,.35));
+  }
+  .trend-chart .t-dot { fill: #fff; stroke: var(--accent); stroke-width: 2; transition: r .12s; }
+  .trend-chart .t-label { fill: var(--muted); font-size: 10px; }
+  .trend-chart .t-value { fill: var(--text-2); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .trend-chart .t-hit { fill: transparent; cursor: pointer; }
+  .trend-empty { color: var(--muted); font-size: 12px; padding: 36px 0; text-align: center; }
 
   /* goal */
   .goal-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -194,7 +206,7 @@
 
     <!-- 小时分布 -->
     <div class="card">
-      <h2>今日小时分布 <span style="color:var(--muted);font-weight:400">· 悬停查看分钟数，金色为峰值</span></h2>
+      <h2>今日小时分布 <span class="hint-live" id="hoursHint" style="font-weight:400">· 悬停查看分钟数，金色为峰值</span></h2>
       <div class="hours" id="hours"></div>
       <div class="hour-labels" id="hourLabels"></div>
     </div>
@@ -206,7 +218,7 @@
         <div class="cat-flex">
           <div class="donut-wrap">
             <svg id="donut" viewBox="0 0 42 42" style="width:100%;height:100%"></svg>
-            <div class="donut-center"><div class="num" id="donutTotal">--</div><div class="lbl">分钟</div></div>
+            <div class="donut-center"><div class="num" id="donutTotal">--</div><div class="lbl" id="donutLabel">分钟</div></div>
           </div>
           <div class="cat-legend" id="catLegend"></div>
         </div>
@@ -214,8 +226,8 @@
 
       <!-- 7 天趋势 -->
       <div class="card" style="flex:1;min-width:340px">
-        <h2>近 7 天趋势 <span style="color:var(--muted);font-weight:400">· 按分类堆叠</span></h2>
-        <div class="trend" id="trend"></div>
+        <h2>近 7 天趋势 <span class="hint-live" id="trendHint" style="font-weight:400">· 悬停查看每日时长</span></h2>
+        <div id="trend"></div>
       </div>
     </div>
 
@@ -241,7 +253,7 @@
     <div class="footer">屏幕足迹 · 全程本地运行，不上传任何数据 · VibeKit</div>
   </div>
 </div>
-<script src="app://__vibekit__/bridge.js"></script>
+<script src="app://__vibekit__/bridge.js?pluginId=local.screen-time"></script>
 <script>
 (function () {
   'use strict';
@@ -301,13 +313,29 @@
     var html = '';
     for (var i = 0; i < 24; i++) {
       var pct = byHour[i] > 0 ? Math.max(4, Math.round(byHour[i] / max * 100)) : 0;
-      var tip = byHour[i] > 0 ? i + ':00–' + (i + 1) + ':00 · ' + fmtMin(byHour[i]) : i + ':00 · 无使用';
       html += '<div class="hour-col">' +
-        '<div class="hours-tip">' + esc(tip) + '</div>' +
         (pct ? '<div class="hour-bar' + (i === peakIdx ? ' peak' : '') + '" style="height:' + pct + '%"></div>' : '') +
         '</div>';
     }
     host.innerHTML = html;
+    // 悬停信息显示在标题行，避免弹出黑色小浮层遮挡图表。
+    var cols = host.querySelectorAll('.hour-col');
+    for (var k = 0; k < cols.length; k++) {
+      (function (idx) {
+        cols[idx].addEventListener('mouseenter', function () {
+          var h = $('hoursHint');
+          if (!h) return;
+          h.textContent = idx + ':00–' + (idx + 1) + ':00 · ' + (byHour[idx] > 0 ? fmtMin(byHour[idx]) : '无使用');
+        });
+      })(k);
+    }
+    if (host.dataset.bound !== '1') {
+      host.dataset.bound = '1';
+      host.addEventListener('mouseleave', function () {
+        var h = $('hoursHint');
+        if (h) h.textContent = '· 悬停查看分钟数，金色为峰值';
+      });
+    }
     var labels = '';
     for (var j = 0; j < 24; j++) labels += '<span>' + (j % 3 === 0 ? j : '·') + '</span>';
     $('hourLabels').innerHTML = labels;
@@ -331,7 +359,8 @@
       svg = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="5.5"/>';
     }
     $('donut').innerHTML = svg;
-    $('donutTotal').textContent = total >= 60 ? (total / 60).toFixed(1) + 'h' : total + 'm';
+    $('donutTotal').textContent = total >= 60 ? (total / 60).toFixed(1) : total;
+    $('donutLabel').textContent = total >= 60 ? '小时' : '分钟';
 
     var legend = '';
     byCategory.slice(0, 8).forEach(function (c) {
@@ -368,32 +397,74 @@
   }
 
   function renderTrend(days) {
-    var totalCats = {};
-    days.forEach(function (d) {
-      d.byCategory.forEach(function (c) { totalCats[c.category] = (totalCats[c.category] || 0) + c.minutes; });
-    });
-    var topCats = Object.keys(totalCats).sort(function (a, b) { return totalCats[b] - totalCats[a]; }).slice(0, 5);
-    var max = 1;
-    days.forEach(function (d) { if (d.totalMinutes > max) max = d.totalMinutes; });
-    var html = '';
+    var host = $('trend');
+    var hint = $('trendHint');
+    var defaultHint = '· 悬停查看每日时长';
+    if (hint) hint.textContent = defaultHint;
+    var totals = days.map(function (d) { return d.totalMinutes || 0; });
+    if (!days.length || !totals.some(function (v) { return v > 0; })) {
+      host.innerHTML = '<div class="trend-empty">数据积累中 · 使用一会儿后这里会出现趋势</div>';
+      return;
+    }
+    var W = 480, H = 168, left = 12, right = 12, top = 26, bottom = 36;
+    var plotW = W - left - right, plotH = H - top - bottom;
+    var max = Math.max.apply(null, totals);
+    var yMax = Math.max(30, Math.ceil(max / 30) * 30);
+    var n = days.length;
     var dayNames = ['日', '一', '二', '三', '四', '五', '六'];
-    days.forEach(function (d) {
+    function xAt(i) { return n === 1 ? left + plotW / 2 : left + (plotW * i) / (n - 1); }
+    function yAt(v) { return top + plotH * (1 - v / yMax); }
+    var pts = days.map(function (d, i) { return [xAt(i), yAt(d.totalMinutes || 0)]; });
+    var line = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+    for (var i = 1; i < pts.length; i++) {
+      var p0 = pts[i - 1], p1 = pts[i], cx = ((p0[0] + p1[0]) / 2).toFixed(1);
+      line += ' C' + cx + ',' + p0[1].toFixed(1) + ' ' + cx + ',' + p1[1].toFixed(1) + ' ' + p1[0].toFixed(1) + ',' + p1[1].toFixed(1);
+    }
+    var base = top + plotH;
+    var area = line + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + base + ' L' + pts[0][0].toFixed(1) + ',' + base + ' Z';
+    var step = n > 1 ? plotW / (n - 1) : plotW;
+    var labels = '', dots = '', hits = '';
+    days.forEach(function (d, i) {
       var date = new Date(d.date + 'T00:00:00');
-      var segs = '';
-      var catMap = {};
-      d.byCategory.forEach(function (c) { catMap[c.category] = c.minutes; });
-      topCats.forEach(function (cat) {
-        var m = catMap[cat] || 0;
-        if (m <= 0) return;
-        var meta = CAT_META[cat] || CAT_META.other;
-        segs += '<div class="trend-seg" style="height:' + Math.max(3, Math.round(m / max * 88)) + '%;background:' + meta.color + '" title="' + esc(meta.label) + ' ' + fmtMin(m) + '"></div>';
-      });
-      html += '<div class="trend-col">' +
-        '<span class="trend-min">' + (d.totalMinutes ? shortMin(d.totalMinutes) : '') + '</span>' +
-        '<div class="trend-stack">' + (segs || '<div style="height:2px"></div>') + '</div>' +
-        '<span class="trend-day">周' + dayNames[date.getDay()] + '</span></div>';
+      var x = xAt(i), y = yAt(d.totalMinutes || 0);
+      labels += '<text class="t-label" x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">周' + dayNames[date.getDay()] + ' ' + (date.getMonth() + 1) + '/' + date.getDate() + '</text>';
+      if (d.totalMinutes > 0) {
+        labels += '<text class="t-value" x="' + x.toFixed(1) + '" y="' + (y - 10).toFixed(1) + '" text-anchor="middle">' + shortMin(d.totalMinutes) + '</text>';
+        dots += '<circle class="t-dot" data-dot="' + i + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5"/>';
+      }
+      var hitX = n === 1 ? left : Math.max(left, x - step / 2);
+      var hitW = n === 1 ? plotW : Math.min(step, W - right - hitX);
+      hits += '<rect class="t-hit" data-hit="' + i + '" x="' + hitX.toFixed(1) + '" y="' + top + '" width="' + hitW.toFixed(1) + '" height="' + (plotH + 24) + '"/>';
     });
-    $('trend').innerHTML = html || '<div style="color:var(--muted);font-size:12px">数据积累中</div>';
+    var svg = '<svg class="trend-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="近 7 天屏幕使用趋势">' +
+      '<defs><linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" style="stop-color:var(--accent);stop-opacity:.32"/>' +
+      '<stop offset="100%" style="stop-color:var(--accent);stop-opacity:0"/>' +
+      '</linearGradient></defs>' +
+      '<line class="t-grid" x1="' + left + '" y1="' + base + '" x2="' + (W - right) + '" y2="' + base + '"/>' +
+      '<line class="t-grid" x1="' + left + '" y1="' + (top + plotH / 2) + '" x2="' + (W - right) + '" y2="' + (top + plotH / 2) + '"/>' +
+      '<line class="t-grid" x1="' + left + '" y1="' + top + '" x2="' + (W - right) + '" y2="' + top + '"/>' +
+      '<path class="t-area" d="' + area + '"/>' +
+      '<path class="t-line" d="' + line + '"/>' +
+      labels + dots + hits + '</svg>';
+    host.innerHTML = svg;
+    var rects = host.querySelectorAll('.t-hit');
+    for (var r = 0; r < rects.length; r++) {
+      (function (idx) {
+        rects[idx].addEventListener('mouseenter', function () {
+          var d = days[idx];
+          var date = new Date(d.date + 'T00:00:00');
+          var dotEls = host.querySelectorAll('.t-dot');
+          if (dotEls[idx]) dotEls[idx].setAttribute('r', '5.2');
+          if (hint) hint.textContent = (date.getMonth() + 1) + '月' + date.getDate() + '日 周' + dayNames[date.getDay()] + ' · ' + (d.totalMinutes > 0 ? fmtMin(d.totalMinutes) : '无记录');
+        });
+        rects[idx].addEventListener('mouseleave', function () {
+          var dotEls = host.querySelectorAll('.t-dot');
+          if (dotEls[idx]) dotEls[idx].setAttribute('r', '3.5');
+          if (hint) hint.textContent = defaultHint;
+        });
+      })(r);
+    }
   }
 
   function renderState(state) {

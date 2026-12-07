@@ -488,7 +488,7 @@ function fmtAmount(value) {
   return value === null || value === undefined || isNaN(value) ? '' : Number(value).toFixed(2);
 }
 function kindLabel(kind) {
-  return ({ didi: '打车', train: '火车', flight: '机票', hotel: '酒店', other: '其他' })[kind] || kind;
+  return ({ didi: '打车', transit: '市内交通', train: '火车', flight: '机票', hotel: '酒店', other: '其他' })[kind] || kind;
 }
 function setResultTab(name) {
   Array.prototype.forEach.call(document.querySelectorAll('.result-tab'), function (button) {
