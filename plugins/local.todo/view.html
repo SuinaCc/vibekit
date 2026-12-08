@@ -12,7 +12,7 @@
     --accent-glow: rgba(99,102,241,.35);
     --text: #f2f3fa;
     --text-2: #a3a5bd;
-    --muted: #74768f;
+    --muted: #9a9cb4;
     --danger: #f87171;
     --panel-rgb: 20,21,38;
     --panel-alpha: .72;
@@ -24,7 +24,7 @@
   body {
     height: 100vh;
     padding: 8px;
-    color: var(--vibekit-text, var(--text));
+    color: var(--text);
     font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
@@ -38,7 +38,7 @@
   }
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--vibekit-border-strong, rgba(255,255,255,.16)); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
   /* ---------- panel ---------- */
@@ -126,7 +126,7 @@
     font-size: 9.5px;
     font-weight: 500;
     letter-spacing: .02em;
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
     white-space: nowrap;
   }
   .eyebrow {
@@ -136,7 +136,7 @@
     font-size: 9.5px;
     font-weight: 600;
     letter-spacing: .06em;
-    color: var(--vibekit-text-2, var(--text-2));
+    color: var(--text-2);
   }
   .eyebrow .dot {
     width: 4.5px;
@@ -178,11 +178,11 @@
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: var(--vibekit-text-2, var(--text-2));
+    color: var(--text-2);
     cursor: pointer;
     transition: background .15s ease, color .15s ease, transform .12s ease;
   }
-  .icon-btn:hover { background: var(--vibekit-hover, rgba(255,255,255,.07)); color: var(--vibekit-text, var(--text)); }
+  .icon-btn:hover { background: rgba(255,255,255,.07); color: var(--text); }
   .icon-btn:active { transform: scale(.94); }
   .icon-btn svg { width: 15px; height: 15px; }
   .icon-btn.on {
@@ -216,7 +216,7 @@
     gap: 1px;
     padding: 2px;
     border-radius: 11px;
-    background: color-mix(in srgb, var(--vibekit-overlay, #191a2e) 55%, transparent);
+    background: color-mix(in srgb, #191a2e 55%, transparent);
     border: 1px solid rgba(255,255,255,.10);
     opacity: 0;
     transform: translateY(-3px);
@@ -285,12 +285,12 @@
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--vibekit-text, var(--text));
+    color: var(--text);
     font: inherit;
     font-size: 12.5px;
     user-select: text;
   }
-  .add-row input::placeholder { color: var(--vibekit-text-3, var(--muted)); }
+  .add-row input::placeholder { color: var(--muted); }
   .add-btn {
     flex-shrink: 0;
     width: 30px;
@@ -352,17 +352,17 @@
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: var(--vibekit-text-2, var(--text-2));
+    color: var(--text-2);
     font-size: 10.5px;
     font-weight: 500;
     cursor: pointer;
     transition: color .16s ease;
   }
-  .filters button.active { color: var(--vibekit-text, var(--text)); font-weight: 600; }
+  .filters button.active { color: var(--text); font-weight: 600; }
   .clear-btn {
     border: 0;
     background: transparent;
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
     font-size: 10.5px;
     padding: 4px 6px;
     border-radius: 6px;
@@ -425,7 +425,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    border: 1.6px solid var(--vibekit-border-strong, rgba(255,255,255,.24));
+    border: 1.6px solid rgba(255,255,255,.24);
     background: transparent;
     color: #fff;
     cursor: pointer;
@@ -465,9 +465,9 @@
     transition: color .18s ease;
   }
   .todo-item.done .todo-text {
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
     text-decoration: line-through;
-    text-decoration-color: color-mix(in srgb, var(--vibekit-text-3, var(--muted)) 55%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent);
     text-decoration-thickness: 1.5px;
   }
   .del {
@@ -481,7 +481,7 @@
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
     cursor: pointer;
     opacity: 0;
     transition: opacity .15s ease, background .15s ease, color .15s ease;
@@ -500,8 +500,8 @@
     padding: 0 7px;
     border-radius: 7px;
     border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-    background: var(--vibekit-surface-2, rgba(255,255,255,.06));
-    color: var(--vibekit-text, var(--text));
+    background: rgba(255,255,255,.06);
+    color: var(--text);
     font: inherit;
     font-size: 13px;
     outline: none;
@@ -537,7 +537,7 @@
   }
   .empty-icon svg { width: 23px; height: 23px; }
   .empty-title { font-size: 13px; font-weight: 600; }
-  .empty-sub { font-size: 11px; line-height: 1.6; color: var(--vibekit-text-3, var(--muted)); max-width: 250px; white-space: pre-line; }
+  .empty-sub { font-size: 11px; line-height: 1.6; color: var(--muted); max-width: 250px; white-space: pre-line; }
 
   /* ---------- footer ---------- */
   .foot {
@@ -547,7 +547,7 @@
     gap: 10px;
     padding: 7px 16px 9px;
     font-size: 9.5px;
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
   }
   .foot-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .save-state { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; transition: color .18s ease; }
@@ -573,7 +573,7 @@
     width: 224px;
     padding: 13px 14px 12px;
     border-radius: 18px;
-    background: color-mix(in srgb, var(--vibekit-overlay, #191a2e) 78%, transparent);
+    background: color-mix(in srgb, #191a2e 78%, transparent);
     border: 1px solid rgba(255,255,255,.14);
     box-shadow:
       0 24px 60px rgba(0,0,0,.46),
@@ -607,7 +607,7 @@
        ends). End the fill at the thumb center instead. --p is 0..1. */
     background: linear-gradient(to right,
       var(--accent) calc(7.5px + (100% - 15px) * var(--p, .65)),
-      var(--vibekit-hover, rgba(255,255,255,.1)) calc(7.5px + (100% - 15px) * var(--p, .65)));
+      rgba(255,255,255,.1) calc(7.5px + (100% - 15px) * var(--p, .65)));
     outline: none;
     cursor: pointer;
   }
@@ -629,23 +629,20 @@
     justify-content: space-between;
     margin-top: 5px;
     font-size: 9px;
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
   }
   .pop-hint {
     margin-top: 9px;
     padding-top: 9px;
-    border-top: 1px solid var(--vibekit-border, rgba(255,255,255,.07));
+    border-top: 1px solid rgba(255,255,255,.07);
     font-size: 9.5px;
     line-height: 1.55;
-    color: var(--vibekit-text-3, var(--muted));
+    color: var(--muted);
   }
 
-  /* 低不透明度时的文字对比保护：深色玻璃 + 白字，用轻阴影在任意壁墙上保持可读。
-     绝不再用「黑字 + 白描边」——那种组合又脏又难读。 */
+  /* 对比保护：文字恒为白字，低不透明度时用暗色晕在任意壁墙上保持可读。
+     绝不用白色 text-shadow——那会变成脏污的白描边。 */
   body.low-alpha .panel { text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 0 6px rgba(0,0,0,.25); }
-  html[data-vibekit-theme="light"] body.low-alpha .panel {
-    text-shadow: 0 1px 2px rgba(255,255,255,.7);
-  }
 
   /* 外观切换：窗口背景是透出桌面壁纸的，文字配色必须能脱离应用主题单独指定 */
   .appearance-row {
@@ -654,11 +651,11 @@
     gap: 8px;
     margin-top: 11px;
     padding-top: 10px;
-    border-top: 1px solid var(--vibekit-border, rgba(255,255,255,.07));
+    border-top: 1px solid rgba(255,255,255,.07);
   }
   .appearance-row > span {
     font-size: 10.5px;
-    color: var(--vibekit-text-2, var(--text-2));
+    color: var(--text-2);
   }
   .seg {
     display: flex;
@@ -672,7 +669,7 @@
   .seg button {
     border: 0;
     background: transparent;
-    color: var(--vibekit-text-2, var(--text-2));
+    color: var(--text-2);
     font-size: 10.5px;
     font-family: inherit;
     padding: 3px 9px;
@@ -680,10 +677,10 @@
     cursor: pointer;
     transition: background .15s ease, color .15s ease;
   }
-  .seg button:hover { color: var(--vibekit-text, var(--text)); }
+  .seg button:hover { color: var(--text); }
   .seg button.on {
     background: rgba(255,255,255,.16);
-    color: var(--vibekit-text, var(--text));
+    color: var(--text);
     font-weight: 600;
   }
   html[data-vibekit-theme="light"] .seg {
