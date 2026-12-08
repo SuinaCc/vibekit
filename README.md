@@ -69,7 +69,7 @@ npm run dev
 npm run typecheck
 npm run build
 
-# 打包 Windows 安装包
+# 打包 Windows 安装包（版本号自动 patch +1）
 npm run package:win
 ```
 

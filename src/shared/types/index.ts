@@ -12,3 +12,4 @@ export * from './netTools';
 export * from './searchMaster';
 export * from './everyCompare';
 export * from './automation';
+export * from './update';

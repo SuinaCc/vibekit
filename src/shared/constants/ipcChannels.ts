@@ -126,6 +126,12 @@ export const IPC = {
   INVOICE_INDEX_STATUS: 'invoice:index:status',
   INVOICE_INDEX_CLEAR: 'invoice:index:clear',
 
+  // Update channels
+  UPDATE_GET_STATE: 'update:get-state',
+  UPDATE_CHECK: 'update:check',
+  UPDATE_SET_ENABLED: 'update:set-enabled',
+  UPDATE_OPEN_RELEASE: 'update:open-release',
+
   // Theme
   THEME_APPLY: 'theme:apply',
 

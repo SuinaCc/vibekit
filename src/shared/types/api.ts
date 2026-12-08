@@ -12,6 +12,7 @@ import type {
   PomodoroTimerAction,
 } from './pomodoro';
 import type { ScreenTimeReport, ScreenTimeSettings, ScreenTimeState } from './screenTime';
+import type { UpdateState } from './update';
 import type {
   DnsLookupResult,
   DnsRecordType,
@@ -198,6 +199,12 @@ export interface VibeKitRendererApi {
   };
   theme: {
     apply(vars: ThemeVars): Promise<void>;
+  };
+  update: {
+    getState(): Promise<UpdateState>;
+    check(): Promise<UpdateState>;
+    setEnabled(enabled: boolean): Promise<UpdateState>;
+    openRelease(): Promise<void>;
   };
   settings: {
     get(path?: string): Promise<unknown>;

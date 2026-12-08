@@ -1,4 +1,4 @@
-import { ipcMain, shell, clipboard, BrowserWindow, Notification, dialog, screen, nativeTheme, type IpcMainInvokeEvent } from 'electron';
+import { app, ipcMain, shell, clipboard, BrowserWindow, Notification, dialog, screen, nativeTheme, type IpcMainInvokeEvent } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -26,6 +26,7 @@ import type { NetToolsService } from '../services/NetToolsService';
 import type { SearchMasterService } from '../services/SearchMasterService';
 import type { CompareService } from '../services/CompareService';
 import type { AutomationService } from '../services/AutomationService';
+import type { UpdateService } from '../services/UpdateService';
 
 const RECORDER_PLUGIN_ID = 'local.screen-recorder';
 const RECORDER_SETTINGS_KEY = 'settings';
@@ -92,6 +93,7 @@ interface IpcDependencies {
   compareService: CompareService;
   automationService: AutomationService;
   screenTimeService: ScreenTimeService;
+  updateService?: UpdateService;
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
@@ -115,6 +117,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     compareService,
     automationService,
     screenTimeService,
+    updateService,
   } = deps;
   const assertPluginPermission = (event: IpcMainInvokeEvent, permission: PermissionType): string => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -357,6 +360,28 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IPC.SCREEN_TIME_SET_SETTINGS, (event, patch: Parameters<ScreenTimeService['setSettings']>[0]) => {
     assertScreenTime(event);
     return screenTimeService.setSettings(patch);
+  });
+
+  // --- Update check (轻量更新提醒, no plugin permission needed) ---
+  ipcMain.handle(IPC.UPDATE_GET_STATE, () => updateService?.getState() ?? {
+    currentVersion: app.getVersion(),
+    enabled: false,
+    checking: false,
+    lastCheckAt: null,
+    latest: null,
+    available: false,
+    error: null,
+  });
+  ipcMain.handle(IPC.UPDATE_CHECK, async () => {
+    if (!updateService) return null;
+    return updateService.check(true);
+  });
+  ipcMain.handle(IPC.UPDATE_SET_ENABLED, (_e, enabled: unknown) => {
+    if (!updateService) return null;
+    return updateService.setEnabled(!!enabled);
+  });
+  ipcMain.handle(IPC.UPDATE_OPEN_RELEASE, async () => {
+    await updateService?.openRelease();
   });
 
   // --- Network tools handlers ---

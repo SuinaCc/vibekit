@@ -1,4 +1,4 @@
-import { app, BrowserWindow, protocol, Tray, Menu, nativeImage, nativeTheme } from 'electron';
+import { app, BrowserWindow, protocol, Tray, Menu, nativeImage, nativeTheme, Notification } from 'electron';
 import * as path from 'path';
 import { DEFAULT_ACCENT, accentGlow } from '@shared/theme';
 import { PLUGIN_METHODS } from '@shared/pluginMethods';
@@ -24,6 +24,8 @@ import { SearchMasterService } from './services/SearchMasterService';
 import { CompareService } from './services/CompareService';
 import { AutomationService } from './services/AutomationService';
 import { ScreenTimeService } from './services/ScreenTimeService';
+import { UpdateService } from './services/UpdateService';
+import type { UpdateInfo } from '@shared/types/update';
 import { registerIpcHandlers } from './ipc/registerHandlers';
 import { ensureAppDirectories, getPluginsDir, getCacheDir, getBuiltinPluginsDir, getPluginDataDir } from './utils/paths';
 import { isMacOS } from './utils/platform';
@@ -51,7 +53,10 @@ let searchMasterService: SearchMasterService;
 let compareService: CompareService;
 let automationService: AutomationService;
 let screenTimeService: ScreenTimeService;
+let updateService: UpdateService;
 let tray: Tray | null = null;
+/** Latest available update, used to decorate the tray menu. */
+let availableUpdate: UpdateInfo | null = null;
 
 const isDev = !app.isPackaged;
 
@@ -483,6 +488,29 @@ function getDefaultPluginHTML(pluginId: string, accent: string, glow: string): s
 }
 
 // --- Tray setup ---
+/** Rebuild the tray menu, inserting an "update available" entry when present. */
+function refreshTrayMenu(): void {
+  if (!tray || tray.isDestroyed()) return;
+  const template: Electron.MenuItemConstructorOptions[] = [];
+
+  if (availableUpdate) {
+    template.push({
+      label: `🆕 新版本 v${availableUpdate.version} 可用 · 点击查看`,
+      click: () => { void updateService?.openRelease(); },
+    });
+    template.push({ type: 'separator' });
+  }
+
+  template.push(
+    { label: '切换搜索框', click: () => windowManager?.toggleSearch() },
+    { label: '设置', click: () => windowManager?.createMiniToolWindow('local.settings') },
+    { type: 'separator' },
+    { label: '退出', click: () => app.quit() },
+  );
+
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
 function createTray(): void {
   try {
     // 托盘直接使用品牌积木 V（16px 下仍可辨认），保持与窗口/任务栏一致
@@ -498,26 +526,7 @@ function createTray(): void {
 
     tray = new Tray(trayIcon);
     tray.setToolTip('VibeKit - 本地离线效率工具箱');
-
-    const contextMenu = Menu.buildFromTemplate([
-      {
-        label: '切换搜索框',
-        click: () => windowManager?.toggleSearch(),
-      },
-      {
-        label: '设置',
-        click: () => windowManager?.createMiniToolWindow('local.settings'),
-      },
-      { type: 'separator' },
-      {
-        label: '退出',
-        click: () => {
-          app.quit();
-        },
-      },
-    ]);
-
-    tray.setContextMenu(contextMenu);
+    refreshTrayMenu();
     tray.on('click', () => windowManager?.toggleSearch());
 
     console.log('系统托盘已就绪');
@@ -629,6 +638,25 @@ app.whenReady().then(async () => {
   automationService = new AutomationService(dataService, netToolsService, windowManager);
   screenTimeService = new ScreenTimeService(dataService);
 
+  // Lightweight update checker: silent GitHub Releases GET, no local data leaves
+  // the machine. A new version decorates the tray menu and shows one toast.
+  updateService = new UpdateService((info) => {
+    availableUpdate = info;
+    refreshTrayMenu();
+    try {
+      if (Notification.isSupported()) {
+        const notification = new Notification({
+          title: 'VibeKit 有新版本可用',
+          body: `v${info.version} 已发布，点击打开下载页面`,
+        });
+        notification.on('click', () => { void updateService.openRelease(); });
+        notification.show();
+      }
+    } catch {
+      // Notifications are best effort; never let them break the checker.
+    }
+  });
+
   lifecycle = new Lifecycle();
   lifecycle.register(() => hotkeyService.unregisterAll());
   lifecycle.register(() => lanService.stop());
@@ -639,6 +667,7 @@ app.whenReady().then(async () => {
   lifecycle.register(() => netToolsService.destroy());
   lifecycle.register(() => automationService.destroy());
   lifecycle.register(() => screenTimeService.destroy());
+  lifecycle.register(() => updateService.destroy());
   lifecycle.register(() => clipboardService.close());
   lifecycle.register(() => dataService.closeAll());
   lifecycle.register(() => windowManager.destroyAll());
@@ -675,6 +704,7 @@ app.whenReady().then(async () => {
     compareService,
     screenTimeService,
     automationService,
+    updateService,
   });
 
   // Scan plugins
@@ -720,6 +750,9 @@ app.whenReady().then(async () => {
   // Start clipboard watching and LAN discovery (if the user enabled it).
   void clipboardService.startWatching();
   void lanService.startIfEnabled();
+
+  // Start the silent update checker (delayed first check, then every 6h).
+  updateService.start();
 
   console.log('VibeKit 启动成功');
   console.log('插件目录:', getPluginsDir());

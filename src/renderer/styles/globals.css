@@ -1059,3 +1059,125 @@ html, body {
 .search-results::-webkit-scrollbar-thumb:hover {
   background: var(--color-accent-light) !important;
 }
+
+/* --- About / update card --- */
+.about-panel {
+  padding: 4px 2px;
+  font-family: inherit;
+}
+.about-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.about-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.about-version {
+  font-size: 12px;
+  color: var(--color-accent);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.about-tagline {
+  margin: 4px 0 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+.about-update-card {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.about-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.about-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.about-switch input {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+.about-new-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.about-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+}
+.about-latest {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.about-notes {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-family: inherit;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 6px 0 10px;
+}
+.about-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.about-actions .hotkey-recorder-btn {
+  font-size: 12px;
+  padding: 7px 14px;
+  min-width: 0;
+}
+.about-actions .hotkey-recorder-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.about-check-time {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+}
+.about-msg {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-accent);
+}
+.about-privacy {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  opacity: 0.65;
+}

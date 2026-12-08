@@ -1,10 +1,11 @@
-import { createSignal, onMount } from 'solid-js';
+import { createSignal, onMount, Show } from 'solid-js';
 import type { ThemeVars } from '@shared/theme';
+import type { UpdateState } from '@shared/types/update';
 import HotkeyRecorder from './HotkeyRecorder';
 import ThemePicker from './ThemePicker';
 import { applyGlassOpacity, loadGlassOpacity, MIN_GLASS_OPACITY } from '../../theme';
 
-type SettingsTab = 'hotkey' | 'theme' | 'plugins';
+type SettingsTab = 'hotkey' | 'theme' | 'plugins' | 'about';
 
 interface SettingsPanelProps {
   currentHotkey: string;
@@ -22,9 +23,16 @@ export default function SettingsPanel(props: SettingsPanelProps) {
   const [tab, setTab] = createSignal<SettingsTab>('hotkey');
   const [importStatus, setImportStatus] = createSignal('');
   const [glassOpacity, setGlassOpacity] = createSignal(1);
+  const [updateState, setUpdateState] = createSignal<UpdateState | null>(null);
+  const [updateMsg, setUpdateMsg] = createSignal('');
+
+  const loadUpdateState = () => {
+    void window.vibekitAPI?.update.getState().then(setUpdateState).catch(() => {});
+  };
 
   onMount(() => {
     void loadGlassOpacity().then(setGlassOpacity).catch(() => {});
+    loadUpdateState();
   });
 
   const handleOpacityInput = (value: number) => {
@@ -42,6 +50,31 @@ export default function SettingsPanel(props: SettingsPanelProps) {
     const result = await window.vibekitAPI?.system.importPlugin();
     if (result?.success) setImportStatus('✓ 已导入: ' + result.pluginId);
     else setImportStatus('✗ 导入失败' + (result?.error ? ': ' + result.error : ''));
+  };
+
+  const handleToggleUpdate = async (enabled: boolean) => {
+    const next = await window.vibekitAPI?.update.setEnabled(enabled).catch(() => null);
+    if (next) setUpdateState(next);
+  };
+
+  const handleCheckUpdate = async () => {
+    setUpdateMsg('正在检查…');
+    const state = await window.vibekitAPI?.update.check().catch(() => null);
+    if (!state) { setUpdateMsg('检查失败，请稍后重试'); return; }
+    setUpdateState(state);
+    if (state.error) setUpdateMsg('检查失败：' + state.error);
+    else if (state.available) setUpdateMsg(`发现新版本 v${state.latest?.version}`);
+    else setUpdateMsg('已是最新版本');
+  };
+
+  const handleOpenRelease = () => {
+    void window.vibekitAPI?.update.openRelease();
+  };
+
+  const formatCheckTime = (ts: number | null): string => {
+    if (!ts) return '尚未检查';
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
 
   return (
@@ -78,6 +111,13 @@ export default function SettingsPanel(props: SettingsPanelProps) {
             onClick={() => setTab('plugins')}
           >
             插件
+          </button>
+          <button
+            class="settings-tab"
+            classList={{ active: tab() === 'about' }}
+            onClick={() => setTab('about')}
+          >
+            关于
           </button>
         </div>
         <button class="hbtn" onClick={props.onClose} title="关闭">
@@ -145,6 +185,58 @@ export default function SettingsPanel(props: SettingsPanelProps) {
                 {importStatus()}
               </p>
             )}
+          </div>
+        )}
+        {tab() === 'about' && (
+          <div class="about-panel">
+            <div class="about-brand">
+              <span class="about-name">VibeKit</span>
+              <span class="about-version">v{updateState()?.currentVersion ?? '—'}</span>
+            </div>
+            <p class="about-tagline">本地离线效率工具箱 · 数据只留在你的电脑</p>
+
+            <div class="about-update-card">
+              <div class="about-row">
+                <span class="about-label">版本更新</span>
+                <label class="about-switch">
+                  <input
+                    type="checkbox"
+                    checked={updateState()?.enabled ?? true}
+                    onChange={(e) => void handleToggleUpdate(e.currentTarget.checked)}
+                  />
+                  <span>启动时检查</span>
+                </label>
+              </div>
+
+              <Show when={updateState()?.available} fallback={
+                <p class="about-hint">当前已是最新版本</p>
+              }>
+                <div class="about-new-version">
+                  <span class="about-badge">新版本</span>
+                  <span class="about-latest">v{updateState()?.latest?.version}</span>
+                </div>
+                <Show when={updateState()?.latest?.notes}>
+                  <pre class="about-notes">{updateState()?.latest?.notes}</pre>
+                </Show>
+              </Show>
+
+              <div class="about-actions">
+                <button class="hotkey-recorder-btn" onClick={handleCheckUpdate} disabled={updateState()?.checking}>
+                  {updateState()?.checking ? '检查中…' : '检查更新'}
+                </button>
+                <Show when={updateState()?.available}>
+                  <button class="hotkey-recorder-btn" onClick={handleOpenRelease}>
+                    前往下载
+                  </button>
+                </Show>
+              </div>
+
+              <p class="about-check-time">上次检查：{formatCheckTime(updateState()?.lastCheckAt ?? null)}</p>
+              <Show when={updateMsg()}>
+                <p class="about-msg">{updateMsg()}</p>
+              </Show>
+              <p class="about-privacy">仅查询 GitHub 公开 Release 版本信息，不上传任何本地数据。</p>
+            </div>
           </div>
         )}
       </div>

@@ -154,6 +154,12 @@ const api: VibeKitRendererApi = {
   theme: {
     apply: (vars) => ipcRenderer.invoke(IPC.THEME_APPLY, vars),
   },
+  update: {
+    getState: () => ipcRenderer.invoke(IPC.UPDATE_GET_STATE),
+    check: () => ipcRenderer.invoke(IPC.UPDATE_CHECK),
+    setEnabled: (enabled) => ipcRenderer.invoke(IPC.UPDATE_SET_ENABLED, enabled),
+    openRelease: () => ipcRenderer.invoke(IPC.UPDATE_OPEN_RELEASE),
+  },
   settings: {
     get: (path) => ipcRenderer.invoke(IPC.SETTINGS_GET, path),
     set: (path, value) => ipcRenderer.invoke(IPC.SETTINGS_SET, path, value),
