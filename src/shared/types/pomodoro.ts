@@ -54,6 +54,8 @@ export interface PomodoroSettings {
   globalShortcutEnabled: boolean;
   /** Desktop always-on-top mini widget visibility. */
   showFloatingWidget: boolean;
+  /** Opt-in "strong mode": timer expiry takes over every screen. */
+  strongMode: boolean;
 
   heightCm: number;
   weightKg: number;
@@ -141,6 +143,7 @@ export const DEFAULT_POMODORO_SETTINGS: PomodoroSettings = {
   soundStyle: 'chime',
   globalShortcutEnabled: true,
   showFloatingWidget: false,
+  strongMode: false,
 
   heightCm: 170,
   weightKg: 65,

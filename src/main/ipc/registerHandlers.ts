@@ -329,6 +329,10 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     assertPomodoro(event);
     return pomodoroService.testNotification();
   });
+  ipcMain.handle(IPC.POMODORO_TEST_STRONG, (event) => {
+    assertPomodoro(event);
+    return pomodoroService.testStrongReminder();
+  });
   ipcMain.handle(IPC.POMODORO_OPEN_NOTIFICATION_SETTINGS, (event) => {
     assertPomodoro(event);
     return shell.openExternal('ms-settings:notifications');
@@ -552,18 +556,31 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IPC.WINDOW_SEARCH_TOGGLE, () => windowManager.toggleSearch());
   ipcMain.handle(IPC.WINDOW_MINI_CREATE, (_e, pluginId: string) => {
     const meta = pluginManager.getPlugin(pluginId);
-    return windowManager.createMiniToolWindow(pluginId, meta?.windowWidth, meta?.windowHeight);
+    return windowManager.createMiniToolWindow(pluginId, meta?.windowWidth, meta?.windowHeight, {
+      transparentBackground: meta?.transparentBackground === true,
+    });
   });
   ipcMain.handle(IPC.WINDOW_MINI_CLOSE, (_e, windowId: number) => windowManager.closeMiniTool(windowId));
   ipcMain.handle(IPC.WINDOW_CLOSE_CURRENT, (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win && !win.isDestroyed()) win.close();
   });
+  ipcMain.handle(IPC.WINDOW_SET_PINNED, (event, pinned: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    return windowManager.setWindowPinned(win, pinned === true);
+  });
 
   // Manual window dragging: the renderer starts/ends the gesture, the main
   // process follows the cursor. Works regardless of -webkit-app-region and
   // lets any window (plugin iframe included) be moved from its top strip.
   const dragTimers = new Map<number, ReturnType<typeof setInterval>>();
+  // Canonical size per window. Windows inflates frameless windows by ~1px per
+  // drag because every setBounds re-applies the invisible frame extents. If we
+  // re-read the size after a drag, that rounded-up value becomes the next
+  // drag's target and the window creeps larger session after session. Freeze
+  // the size once; it only changes when the user genuinely resizes the window.
+  const dragSizes = new Map<number, { width: number; height: number }>();
+  const dragSizeWatchers = new Set<number>();
   const stopWindowDrag = (winId: number) => {
     const timer = dragTimers.get(winId);
     if (timer) {
@@ -571,10 +588,33 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
       dragTimers.delete(winId);
     }
   };
+  const watchDragSize = (win: BrowserWindow) => {
+    if (dragSizeWatchers.has(win.id)) return;
+    dragSizeWatchers.add(win.id);
+    win.on('resize', () => {
+      if (win.isDestroyed() || dragTimers.has(win.id)) return;
+      // Only a genuine user resize reaches this point; the frame-extent offset
+      // is handled inside WindowManager.
+      windowManager.refreshWindowContentSize(win);
+    });
+    win.on('closed', () => {
+      stopWindowDrag(win.id);
+      dragSizeWatchers.delete(win.id);
+      dragSizes.delete(win.id);
+      windowManager.clearWindowDragSize(win.id);
+    });
+  };
   ipcMain.on(IPC.WINDOW_DRAG_START, (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win.isDestroyed()) return;
     stopWindowDrag(win.id);
+    watchDragSize(win);
+    // Always start from the current bounds. A cached size would undo a resize
+    // the user made since the previous drag.
+    const bounds = win.getBounds();
+    const dragSize = { width: bounds.width, height: bounds.height };
+    dragSizes.set(win.id, dragSize);
+    windowManager.ensureWindowDragSize(win);
     const [wx, wy] = win.getPosition();
     const cursor = screen.getCursorScreenPoint();
     const offsetX = wx - cursor.x;
@@ -592,7 +632,12 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
       if (nextX === lastX && nextY === lastY) return;
       lastX = nextX;
       lastY = nextY;
-      win.setPosition(nextX, nextY);
+      win.setBounds({
+        x: nextX,
+        y: nextY,
+        width: dragSize.width,
+        height: dragSize.height,
+      });
     }, 16);
     dragTimers.set(win.id, timer);
   });

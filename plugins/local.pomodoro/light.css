@@ -13,8 +13,8 @@ html[data-vibekit-theme="light"] {
 }
 html[data-vibekit-theme="light"] .app {
   background:
-    radial-gradient(900px 420px at 50% -12%, rgba(99,102,241,.08), transparent 70%),
-    radial-gradient(620px 320px at 105% 8%, rgba(139,92,246,.05), transparent 62%);
+    radial-gradient(900px 420px at 50% -12%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+    radial-gradient(620px 320px at 105% 8%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 62%);
 }
 html[data-vibekit-theme="light"] .tabs { background: rgba(0,0,0,.035); }
 html[data-vibekit-theme="light"] .tab:hover { background: var(--vibekit-hover); }
@@ -54,7 +54,7 @@ html[data-vibekit-theme="light"] .pip { background: rgba(0,0,0,.12); }
 html[data-vibekit-theme="light"] .modal-overlay { background: rgba(0,0,0,.32); }
 html[data-vibekit-theme="light"] .modal-box {
   background: var(--vibekit-overlay);
-  border-color: rgba(99,102,241,.22);
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
   box-shadow: var(--vibekit-shadow);
 }
 html[data-vibekit-theme="light"] .toast {

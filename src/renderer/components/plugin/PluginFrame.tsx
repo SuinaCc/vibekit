@@ -1,4 +1,4 @@
-import { onCleanup, onMount } from 'solid-js';
+import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { getCurrentAccent, onThemeChange } from '../../theme';
 import { dispatchPluginMethod, loadPluginPermissionContext, type PluginPermissionContext } from '../../pluginBridge';
 import MiniDragStrip from '../MiniDragStrip';
@@ -41,6 +41,8 @@ function sendError(target: Window, id: string, message: string) {
 export default function PluginFrame(props: PluginFrameProps) {
   let iframeRef!: HTMLIFrameElement;
   let permissionContext: PluginPermissionContext | null = null;
+  const [transparentBg, setTransparentBg] = createSignal(false);
+  const [hideClose, setHideClose] = createSignal(false);
 
   // Send theme vars to iframe
   const sendThemeToIframe = () => {
@@ -61,6 +63,8 @@ export default function PluginFrame(props: PluginFrameProps) {
     if (window.vibekitAPI) {
       void loadPluginPermissionContext(window.vibekitAPI, props.pluginId).then((context) => {
         permissionContext = context;
+        if (context?.plugin.transparentBackground === true) setTransparentBg(true);
+        if (context?.plugin.hideCloseButton === true) setHideClose(true);
       });
     }
 
@@ -82,24 +86,26 @@ export default function PluginFrame(props: PluginFrameProps) {
   });
 
   return (
-    <div class="mini-window-root">
+    <div classList={{ 'mini-window-root': true, 'mini-window-plain': transparentBg() }}>
       <MiniDragStrip />
-      <button
-        class="plugin-close-btn no-drag"
-        onClick={() => window.vibekitAPI?.window.closeCurrent()}
-        title="关闭 (Esc)"
-        aria-label="关闭"
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 6 6 18" /><path d="m6 6 12 12" />
-        </svg>
-      </button>
+      <Show when={!hideClose()}>
+        <button
+          class="plugin-close-btn no-drag"
+          onClick={() => window.vibekitAPI?.window.closeCurrent()}
+          title="关闭 (Esc)"
+          aria-label="关闭"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </Show>
       <div class="mini-window-body">
         <iframe
           ref={iframeRef}
           class="plugin-iframe"
           src={`app://${encodeURIComponent(props.pluginId)}/view.html`}
-          sandbox="allow-scripts allow-modals allow-downloads"
+          sandbox="allow-scripts allow-forms allow-modals allow-downloads"
         />
       </div>
     </div>

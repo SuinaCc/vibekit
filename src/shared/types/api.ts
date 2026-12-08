@@ -65,6 +65,8 @@ export interface VibeKitRendererApi {
     closeCurrent(): Promise<void>;
     /** Fire-and-forget: report a notification-HUD button click to the main process. */
     notifyHudAction(actionId: string): void;
+    /** Pin the current window above other apps (and hide it from the taskbar). */
+    setPinned(pinned: boolean): Promise<{ pinned: boolean }>;
     startDrag(): void;
     endDrag(): void;
   };
@@ -151,6 +153,7 @@ export interface VibeKitRendererApi {
     getReport(days?: number): Promise<PomodoroReport>;
     testFire(kind: string): Promise<LocalPomodoroState>;
     testNotification(): Promise<void>;
+    testStrong(): Promise<void>;
     openNotificationSettings(): Promise<void>;
   };
   screentime: {

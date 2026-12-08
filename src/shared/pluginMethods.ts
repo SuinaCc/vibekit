@@ -128,6 +128,16 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
     invoke: (api, params) => api.system.getDiskInfo(params.drivePath),
   },
   {
+    method: 'window:setPinned',
+    bridge: { namespace: 'window', name: 'setPinned', params: ['pinned'] },
+    invoke: (api, params) => api.window.setPinned(params.pinned === true),
+  },
+  {
+    method: 'window:closeCurrent',
+    bridge: { namespace: 'window', name: 'closeCurrent', params: [] },
+    invoke: (api) => api.window.closeCurrent(),
+  },
+  {
     method: 'storage:get',
     bridge: { namespace: 'storage', name: 'get', params: ['key'] },
     invoke: (api, params, pluginId) => api.plugin.getData(pluginId, params.key),
@@ -366,6 +376,11 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
     method: 'pomodoro:testNotification',
     bridge: { namespace: 'pomodoro', name: 'testNotification', params: [] },
     invoke: (api) => api.pomodoro.testNotification(),
+  },
+  {
+    method: 'pomodoro:testStrong',
+    bridge: { namespace: 'pomodoro', name: 'testStrong', params: [] },
+    invoke: (api) => api.pomodoro.testStrong(),
   },
   {
     method: 'pomodoro:openNotificationSettings',

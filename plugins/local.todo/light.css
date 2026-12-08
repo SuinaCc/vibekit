@@ -1,0 +1,112 @@
+html[data-vibekit-theme="light"] {
+  color-scheme: light;
+  --panel-rgb: 255,255,255;
+}
+
+html[data-vibekit-theme="light"] .panel {
+  background:
+    linear-gradient(155deg,
+      rgba(255,255,255, calc(var(--panel-alpha) * .90)) 0%,
+      rgba(255,255,255, calc(var(--panel-alpha) * .42)) 24%,
+      rgba(15,23,42, calc(var(--panel-alpha) * .03)) 80%),
+    radial-gradient(130% 90% at 50% -30%,
+      rgba(255,255,255, calc(var(--panel-alpha) * .55)), transparent 62%),
+    rgba(255,255,255, var(--panel-alpha));
+  border-color: rgba(255,255,255, calc(var(--panel-alpha) * .85));
+  /* Tight shadow on purpose: the transparent window clips anything beyond the
+     8px body padding, which showed up as a gray rectangle on white desktops. */
+  box-shadow:
+    0 4px 14px rgba(15,23,42, calc(var(--panel-alpha) * .12)),
+    0 1px 3px rgba(15,23,42, calc(var(--panel-alpha) * .08)),
+    inset 0 1px 0 rgba(255,255,255, calc(var(--panel-alpha) * 1)),
+    inset 0 -1px 0 rgba(15,23,42, calc(var(--panel-alpha) * .04));
+}
+
+html[data-vibekit-theme="light"] .panel::before {
+  background:
+    radial-gradient(460px 190px at 50% -35%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 72%),
+    radial-gradient(320px 160px at 105% 105%, color-mix(in srgb, var(--accent) 4%, transparent), transparent 70%);
+  opacity: calc(var(--panel-alpha) * .65);
+}
+
+html[data-vibekit-theme="light"] .panel::after {
+  mix-blend-mode: multiply;
+  opacity: calc(var(--panel-alpha) * .03);
+}
+
+html[data-vibekit-theme="light"] body.glass-clear .panel {
+  background: transparent;
+  border-color: rgba(15,23,42,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
+}
+html[data-vibekit-theme="light"] body.glass-clear .panel::before,
+html[data-vibekit-theme="light"] body.glass-clear .panel::after { opacity: 0; }
+
+html[data-vibekit-theme="light"] .filters {
+  background: rgba(15,23,42,.045);
+  box-shadow:
+    inset 0 1px 2px rgba(15,23,42,.06),
+    inset 0 0 0 1px rgba(255,255,255,.6);
+}
+
+html[data-vibekit-theme="light"] .seg-thumb {
+  background: rgba(255,255,255,.92);
+  box-shadow:
+    0 2px 8px rgba(15,23,42,.14),
+    inset 0 1px 0 #ffffff;
+}
+
+html[data-vibekit-theme="light"] .add-row {
+  background: rgba(255,255,255,.45);
+  border-color: rgba(15,23,42,.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 1px 3px rgba(15,23,42,.04);
+}
+html[data-vibekit-theme="light"] .add-row:focus-within {
+  background: rgba(255,255,255,.92);
+}
+
+/* The core light-mode base repaints every bare input with surface-2, which
+   turned this transparent field into a gray box inside the rounded row. The
+   id selector outranks the injected base rule, so the row keeps its shape. */
+html[data-vibekit-theme="light"] #addInput {
+  background-color: transparent;
+}
+
+/* Same base rule would gray out the inline edit field's accent border. */
+html[data-vibekit-theme="light"] #list .edit-input {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+html[data-vibekit-theme="light"] .progress {
+  background: rgba(15,23,42,.08);
+  box-shadow: inset 0 1px 2px rgba(15,23,42,.05);
+}
+
+html[data-vibekit-theme="light"] .todo-item:hover {
+  background: rgba(15,23,42,.045);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6);
+}
+
+html[data-vibekit-theme="light"] .pop {
+  background: rgba(255,255,255,.84);
+  border-color: rgba(15,23,42,.08);
+  box-shadow:
+    0 24px 60px rgba(15,23,42,.16),
+    inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+html[data-vibekit-theme="light"] .pop input[type="range"]::-webkit-slider-thumb {
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgba(15,23,42,.22);
+}
+
+html[data-vibekit-theme="light"] .icon-btn.on {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+html[data-vibekit-theme="light"] body.pinned .head-actions {
+  background: rgba(255,255,255,.88);
+  border-color: rgba(15,23,42,.08);
+}

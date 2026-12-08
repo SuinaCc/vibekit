@@ -21,6 +21,7 @@ const api: VibeKitRendererApi = {
     closeMiniTool: (windowId) => ipcRenderer.invoke(IPC.WINDOW_MINI_CLOSE, windowId),
     closeCurrent: () => ipcRenderer.invoke(IPC.WINDOW_CLOSE_CURRENT),
     notifyHudAction: (actionId: string) => ipcRenderer.send(IPC.WINDOW_HUD_ACTION, actionId),
+    setPinned: (pinned: boolean) => ipcRenderer.invoke(IPC.WINDOW_SET_PINNED, pinned),
     startDrag: () => ipcRenderer.send(IPC.WINDOW_DRAG_START),
     endDrag: () => ipcRenderer.send(IPC.WINDOW_DRAG_END),
   },
@@ -107,6 +108,7 @@ const api: VibeKitRendererApi = {
     getReport: (days?: number) => ipcRenderer.invoke(IPC.POMODORO_REPORT, days),
     testFire: (kind) => ipcRenderer.invoke(IPC.POMODORO_TEST_FIRE, kind),
     testNotification: () => ipcRenderer.invoke(IPC.POMODORO_TEST_NOTIFICATION),
+    testStrong: () => ipcRenderer.invoke(IPC.POMODORO_TEST_STRONG),
     openNotificationSettings: () => ipcRenderer.invoke(IPC.POMODORO_OPEN_NOTIFICATION_SETTINGS),
   },
   screentime: {

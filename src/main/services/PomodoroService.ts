@@ -66,6 +66,7 @@ function sanitizeSettings(input: unknown, base: PomodoroSettings): PomodoroSetti
       : o.soundStyle === 'chime' ? 'chime' : base.soundStyle,
     globalShortcutEnabled: typeof o.globalShortcutEnabled === 'boolean' ? o.globalShortcutEnabled : base.globalShortcutEnabled,
     showFloatingWidget: typeof o.showFloatingWidget === 'boolean' ? o.showFloatingWidget : base.showFloatingWidget,
+    strongMode: typeof o.strongMode === 'boolean' ? o.strongMode : base.strongMode,
 
     heightCm: clampInt(o.heightCm, 100, 230, base.heightCm),
     weightKg: clampInt(o.weightKg, 30, 200, base.weightKg),
@@ -236,6 +237,13 @@ export class PomodoroService {
   private destroyed = false;
   private activeNotifications = new Set<Notification>();
   private snoozeTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastPhaseHud: {
+    title: string;
+    body: string;
+    icon: string;
+    actions: Array<{ id: string; label: string; primary?: boolean }>;
+  } | null = null;
+  private lastCustomReminderId: string | null = null;
   private widgetPushInFlight = false;
   private shortcutRegistered = false;
 
@@ -489,7 +497,35 @@ export class PomodoroService {
   }
 
   testNotification(): void {
-    this.notify('番茄钟测试通知', '如果你看到这条通知，说明系统提醒工作正常。');
+    const title = '番茄钟测试通知';
+    const body = '如果你看到这张提醒卡并听到提示音，说明提醒工作正常。';
+    try {
+      this.windowManager.showNotificationHud(title, body, POMODORO_PLUGIN_ID, {
+        icon: '🔔',
+        appLabel: '番茄钟',
+        timeoutMs: 15_000,
+        sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle },
+      });
+      this.notify(title, body, { silent: true, fallbackHud: false });
+    } catch (err) {
+      console.warn('Pomodoro test HUD failed:', err);
+      this.notify(title, body);
+    }
+  }
+
+  /** Preview the opt-in fullscreen takeover without touching the timer. */
+  testStrongReminder(): void {
+    this.windowManager.showStrongReminder(
+      '专注完成 🍅',
+      '强力模式预览：计时结束、喝水、站立等所有提醒，都会像这样占满每一块屏幕。',
+      POMODORO_PLUGIN_ID,
+      {
+        icon: '🍅',
+        appLabel: '番茄钟 · 强力模式',
+        actions: [{ id: 'pomodoro:strong-dismiss', label: '知道了', primary: true }],
+        sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle, repeat: 2 },
+      },
+    );
   }
 
   testFire(kind: unknown): LocalPomodoroState {
@@ -733,8 +769,10 @@ export class PomodoroService {
           `休息 ${breakMinutes} 分钟，${isLong ? '喝点水、走一走。' : '稍微放松一下。'}`,
           [
             { id: 'pomodoro:start-break', label: '开始休息', primary: true },
+            { id: 'pomodoro:snooze', label: '小睡 5 分钟' },
             { id: 'pomodoro:skip', label: '跳过休息' },
           ],
+          '🍅',
         );
         this.timer.label = '';
       }
@@ -742,10 +780,15 @@ export class PomodoroService {
       if (finished === 'longBreak') cycle = 0;
       next = 'focus';
       if (natural) {
-        this.showPhaseHud('休息结束', '准备好开始下一轮专注了吗？', [
-          { id: 'pomodoro:start-focus', label: '开始专注', primary: true },
-          { id: 'pomodoro:skip', label: '再休息一轮' },
-        ]);
+        this.showPhaseHud(
+          '休息结束 ☕',
+          '准备好开始下一轮专注了吗？',
+          [
+            { id: 'pomodoro:start-focus', label: '开始专注', primary: true },
+            { id: 'pomodoro:snooze', label: '小睡 5 分钟' },
+          ],
+          '☕',
+        );
       }
     }
 
@@ -753,12 +796,35 @@ export class PomodoroService {
   }
 
   /** Phase-complete notifications use the in-app HUD so they always carry
-   *  actionable buttons and never get silently blocked by Focus Assist. */
-  private showPhaseHud(title: string, body: string, actions: Array<{ id: string; label: string; primary?: boolean }>): void {
+   *  actionable buttons and never get silently blocked by Focus Assist.
+   *  They stay on screen for a full minute and chime twice. */
+  private showPhaseHud(
+    title: string,
+    body: string,
+    actions: Array<{ id: string; label: string; primary?: boolean }>,
+    icon = '🍅',
+  ): void {
+    this.lastPhaseHud = { title, body, icon, actions };
+    if (this.settings.strongMode) {
+      try {
+        this.windowManager.showStrongReminder(title, body, POMODORO_PLUGIN_ID, {
+          actions,
+          icon,
+          appLabel: '番茄钟',
+          sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle, repeat: 3 },
+        });
+        return;
+      } catch (err) {
+        console.warn('Pomodoro strong reminder failed:', err);
+      }
+    }
     try {
       this.windowManager.showNotificationHud(title, body, POMODORO_PLUGIN_ID, {
         actions,
-        sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle },
+        icon,
+        appLabel: '番茄钟',
+        timeoutMs: 60_000,
+        sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle, repeat: 2 },
       });
     } catch (err) {
       console.warn('Pomodoro phase HUD failed:', err);
@@ -766,37 +832,75 @@ export class PomodoroService {
     }
   }
 
+  private snoozePhaseReminder(): void {
+    if (this.snoozeTimer) clearTimeout(this.snoozeTimer);
+    this.snoozeTimer = setTimeout(() => {
+      this.snoozeTimer = null;
+      if (this.destroyed || this.timer.status === 'running') return;
+      const payload = this.lastPhaseHud;
+      if (payload) {
+        this.showPhaseHud(payload.title, payload.body, payload.actions, payload.icon);
+      } else {
+        this.showPhaseHud('番茄钟提醒', '时间到了，准备好了吗？', [
+          { id: 'pomodoro:start-focus', label: '开始', primary: true },
+        ], '⏰');
+      }
+    }, SNOOZE_MS);
+  }
+
+  /** Re-show a water/stand/custom reminder a few minutes later. */
+  private snoozeReminder(kind: 'water' | 'stand' | 'custom', minutes = 10): void {
+    const at = Date.now() + minutes * 60_000;
+    if (kind === 'water') {
+      this.reminders.water.nextAt = at;
+    } else if (kind === 'stand') {
+      this.reminders.stand.nextAt = at;
+    } else if (this.lastCustomReminderId) {
+      const schedule = this.reminders.custom[this.lastCustomReminderId];
+      if (schedule) schedule.nextAt = at;
+    }
+    this.saveReminders();
+    this.emitState();
+  }
+
   private handleHudAction(actionId: string): void {
-    const now = Date.now();
     switch (actionId) {
       case 'pomodoro:start-break':
-        if (this.timer.phase !== 'focus' && this.timer.status === 'idle') {
-          this.timerAction('start');
-        }
+      case 'pomodoro:start-focus': {
+        // The next phase is prepared by completePhase(); just run it.
+        if (this.timer.status === 'idle') this.timerAction('start');
+        else if (this.timer.status === 'paused') this.timerAction('resume');
         break;
-      case 'pomodoro:start-focus':
-        if (this.timer.phase !== 'focus' && this.timer.status === 'idle') {
-          this.timerAction('start');
-        }
-        break;
+      }
       case 'pomodoro:skip':
-        if (this.timer.status !== 'running') this.timerAction('start');
+        this.timerAction('skip');
         break;
       case 'pomodoro:snooze':
-        if (this.snoozeTimer) clearTimeout(this.snoozeTimer);
-        this.snoozeTimer = setTimeout(() => {
-          this.snoozeTimer = null;
-          if (!this.destroyed && this.timer.status !== 'running') {
-            this.showPhaseHud('番茄钟提醒', '时间到了，准备好了吗？', [
-              { id: 'pomodoro:start-focus', label: '开始', primary: true },
-            ]);
-          }
-        }, SNOOZE_MS);
+        this.snoozePhaseReminder();
         break;
+      case 'pomodoro:water-250':
+        try {
+          this.logWater(250);
+        } catch (err) {
+          console.warn('Pomodoro water HUD action failed:', err);
+        }
+        break;
+      case 'pomodoro:water-later':
+        this.snoozeReminder('water');
+        break;
+      case 'pomodoro:stand-done':
+        this.logStand();
+        break;
+      case 'pomodoro:stand-later':
+        this.snoozeReminder('stand');
+        break;
+      case 'pomodoro:custom-later':
+        this.snoozeReminder('custom');
+        break;
+      case 'pomodoro:custom-done':
       default:
         break;
     }
-    void now;
   }
 
   private setPhase(phase: PomodoroPhase, now: number, cycle: number): void {
@@ -1033,10 +1137,19 @@ export class PomodoroService {
     const goal = this.waterGoal();
     const stats = this.todayStats();
     if (stats.waterMl < goal) {
+      const title = '该喝水啦 💧';
       const body = `今天已喝 ${stats.waterMl} / ${goal} ml，补充一点水分吧。`;
-      this.notify('该喝水啦 💧', body);
+      this.showReminderHud(title, body, {
+        icon: '💧',
+        appLabel: '番茄钟 · 喝水',
+        actions: [
+          { id: 'pomodoro:water-250', label: '喝了 250 ml', primary: true },
+          { id: 'pomodoro:water-later', label: '10 分钟后' },
+        ],
+      });
+      this.notify(title, body, { silent: true, fallbackHud: false });
       stats.remindersFired += 1;
-      this.emitReminder({ kind: 'water', title: '该喝水啦 💧', body, at: now });
+      this.emitReminder({ kind: 'water', title, body, at: now });
     }
     this.reminders.water.lastFiredAt = now;
     this.reminders.water.nextAt = this.advanceIntoActiveHours(
@@ -1046,20 +1159,38 @@ export class PomodoroService {
   }
 
   private fireStand(now: number): void {
+    const title = '该起身活动了 🧍';
     const body = `已经坐了 ${this.settings.standIntervalMinutes} 分钟，起身走动一下。`;
-    this.notify('该起身活动了 🧍', body);
+    this.showReminderHud(title, body, {
+      icon: '🧍',
+      appLabel: '番茄钟 · 久坐提醒',
+      actions: [
+        { id: 'pomodoro:stand-done', label: '已起身', primary: true },
+        { id: 'pomodoro:stand-later', label: '10 分钟后' },
+      ],
+    });
+    this.notify(title, body, { silent: true, fallbackHud: false });
     this.todayStats().remindersFired += 1;
     this.reminders.stand.lastFiredAt = now;
     this.reminders.stand.nextAt = this.advanceIntoActiveHours(
       now + this.settings.standIntervalMinutes * 60_000,
       this.settings.standActiveHours,
     );
-    this.emitReminder({ kind: 'stand', title: '该起身活动了 🧍', body, at: now });
+    this.emitReminder({ kind: 'stand', title, body, at: now });
   }
 
   private fireCustom(reminder: CustomReminder, now: number): void {
     const body = reminder.message || '自定义提醒到了。';
-    this.notify(reminder.label, body);
+    this.lastCustomReminderId = reminder.id;
+    this.showReminderHud(reminder.label, body, {
+      icon: '⏰',
+      appLabel: '番茄钟 · 自定义提醒',
+      actions: [
+        { id: 'pomodoro:custom-done', label: '知道了', primary: true },
+        { id: 'pomodoro:custom-later', label: '10 分钟后' },
+      ],
+    });
+    this.notify(reminder.label, body, { silent: true, fallbackHud: false });
     this.todayStats().remindersFired += 1;
     const schedule = this.reminders.custom[reminder.id] ?? { nextAt: null, lastFiredAt: null };
     schedule.lastFiredAt = now;
@@ -1145,10 +1276,57 @@ export class PomodoroService {
 
   // --- Notifications & events ---
 
-  private notify(title: string, body: string): void {
-    const showFallback = () => {
+  /** Water/stand/custom reminders: strong mode takes over every screen,
+   *  otherwise a themed HUD with action buttons and sound. */
+  private showReminderHud(
+    title: string,
+    body: string,
+    options: {
+      icon: string;
+      appLabel: string;
+      actions: Array<{ id: string; label: string; primary?: boolean }>;
+      timeoutMs?: number;
+    },
+  ): void {
+    if (this.settings.strongMode) {
       try {
-        this.windowManager.showNotificationHud(title, body, POMODORO_PLUGIN_ID);
+        this.windowManager.showStrongReminder(title, body, POMODORO_PLUGIN_ID, {
+          icon: options.icon,
+          appLabel: options.appLabel,
+          actions: options.actions,
+          sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle, repeat: 2 },
+        });
+        return;
+      } catch (err) {
+        console.warn('Pomodoro strong reminder failed:', err);
+      }
+    }
+    try {
+      this.windowManager.showNotificationHud(title, body, POMODORO_PLUGIN_ID, {
+        icon: options.icon,
+        appLabel: options.appLabel,
+        actions: options.actions,
+        timeoutMs: options.timeoutMs ?? 30_000,
+        sound: { enabled: this.settings.notifySound, style: this.settings.soundStyle },
+      });
+    } catch (err) {
+      console.warn('Pomodoro reminder HUD failed:', err);
+    }
+  }
+
+  private notify(
+    title: string,
+    body: string,
+    options?: { silent?: boolean; fallbackHud?: boolean },
+  ): void {
+    const fallbackHud = options?.fallbackHud !== false;
+    const showFallback = () => {
+      if (!fallbackHud) return;
+      try {
+        this.windowManager.showNotificationHud(title, body, POMODORO_PLUGIN_ID, {
+          icon: '🔔',
+          appLabel: '番茄钟',
+        });
       } catch (err) {
         console.warn('Pomodoro notification HUD failed:', err);
       }
@@ -1161,7 +1339,7 @@ export class PomodoroService {
       const notification = new Notification({
         title,
         body,
-        silent: !this.settings.notifySound,
+        silent: options?.silent ?? !this.settings.notifySound,
         timeoutType: 'default',
       });
       // Keep a reference until Windows is done with it; a GC'd Notification

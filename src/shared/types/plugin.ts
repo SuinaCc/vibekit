@@ -14,6 +14,10 @@ export interface PluginMeta {
   minAppVersion?: string; // optional minimum VibeKit version
   windowWidth?: number; // preferred mini-tool window width (default 480)
   windowHeight?: number; // preferred mini-tool window height (default 580)
+  /** Plugin draws its own background; core leaves the window fully transparent. */
+  transparentBackground?: boolean;
+  /** Plugin draws its own close control; core hides its floating ×. */
+  hideCloseButton?: boolean;
 }
 
 export type PluginCategory = 'code' | 'text' | 'image' | 'system' | 'vibe' | 'tools' | 'dev';

@@ -1,0 +1,13 @@
+{
+  "id": "local.calendar",
+  "name": "日程表",
+  "desc": "月视图 / 周时间轴 / 日程清单 · 彩色分类 · 年度热力图",
+  "version": "1.0.0",
+  "author": "VibeKit",
+  "icon": "assets/icon.svg",
+  "keywords": ["日程", "日历", "calendar", "安排", "时间表", "计划", "schedule", "月视图", "周视图", "提醒"],
+  "category": "tools",
+  "permissions": [],
+  "windowWidth": 1080,
+  "windowHeight": 760
+}

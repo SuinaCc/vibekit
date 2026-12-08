@@ -30,6 +30,10 @@ export const PluginManifestSchema = z.object({
   minAppVersion: z.string().optional(),
   windowWidth: z.number().int().min(300).max(1600).optional(),
   windowHeight: z.number().int().min(200).max(1200).optional(),
+  /** Opt out of the core glass window backdrop (plugin draws its own panel). */
+  transparentBackground: z.boolean().optional(),
+  /** Hide the core close button; the plugin draws its own window chrome. */
+  hideCloseButton: z.boolean().optional(),
 });
 
 export type PluginManifest = z.infer<typeof PluginManifestSchema>;

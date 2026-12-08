@@ -19,6 +19,7 @@ export const IPC = {
   WINDOW_MINI_CREATE: 'window:mini:create',
   WINDOW_MINI_CLOSE: 'window:mini:close',
   WINDOW_CLOSE_CURRENT: 'window:close:current',
+  WINDOW_SET_PINNED: 'window:set-pinned',
   WINDOW_DRAG_START: 'window:drag:start',
   WINDOW_DRAG_END: 'window:drag:end',
 
@@ -65,6 +66,7 @@ export const IPC = {
   POMODORO_REPORT: 'pomodoro:report',
   POMODORO_TEST_FIRE: 'pomodoro:test-fire',
   POMODORO_TEST_NOTIFICATION: 'pomodoro:test-notification',
+  POMODORO_TEST_STRONG: 'pomodoro:test-strong',
   POMODORO_OPEN_NOTIFICATION_SETTINGS: 'pomodoro:open-notification-settings',
 
   // Screen time (屏幕足迹) channels

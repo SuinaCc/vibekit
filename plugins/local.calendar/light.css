@@ -1,0 +1,123 @@
+html[data-vibekit-theme="light"] {
+  color-scheme: light;
+  --cell-border: rgba(15,23,42,.08);
+}
+
+html[data-vibekit-theme="light"] .calendar-pane {
+  background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(255,255,255,.76));
+  box-shadow: 0 16px 44px rgba(15,23,42,.09);
+}
+
+html[data-vibekit-theme="light"] .rail-card {
+  background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(255,255,255,.76));
+  box-shadow: 0 10px 28px rgba(15,23,42,.055);
+}
+
+html[data-vibekit-theme="light"] .view-switch {
+  background: rgba(15,23,42,.045);
+  border-color: rgba(15,23,42,.08);
+}
+
+html[data-vibekit-theme="light"] .vs-thumb {
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15,23,42,.16);
+}
+
+html[data-vibekit-theme="light"] .today-btn {
+  background: rgba(255,255,255,.8);
+  border-color: rgba(15,23,42,.11);
+}
+
+html[data-vibekit-theme="light"] .day-cell:hover {
+  background: rgba(15,23,42,.028);
+}
+
+html[data-vibekit-theme="light"] .day-cell.selected {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+html[data-vibekit-theme="light"] .day-cell.selected .day-num {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+
+html[data-vibekit-theme="light"] .week-col.today {
+  background-color: color-mix(in srgb, var(--accent) 3%, transparent);
+}
+
+html[data-vibekit-theme="light"] .week-event-inner {
+  background: color-mix(in srgb, var(--ec) 11%, #ffffff);
+  box-shadow: 0 1px 3px rgba(15,23,42,.1);
+}
+
+html[data-vibekit-theme="light"] .week-event:hover .week-event-inner {
+  box-shadow: 0 6px 16px rgba(15,23,42,.16);
+}
+
+html[data-vibekit-theme="light"] .event-chip,
+html[data-vibekit-theme="light"] .allday-chip {
+  background: color-mix(in srgb, var(--ec) 11%, transparent);
+}
+
+html[data-vibekit-theme="light"] .event-chip:hover {
+  background: color-mix(in srgb, var(--ec) 19%, transparent);
+}
+
+html[data-vibekit-theme="light"] .agenda-event {
+  background: rgba(15,23,42,.025);
+}
+
+html[data-vibekit-theme="light"] .agenda-event:hover {
+  background: rgba(15,23,42,.05);
+}
+
+html[data-vibekit-theme="light"] .stat-box {
+  background: rgba(15,23,42,.032);
+}
+
+html[data-vibekit-theme="light"] .day-event:hover {
+  background: rgba(15,23,42,.045);
+}
+
+html[data-vibekit-theme="light"] .modal-overlay {
+  background: rgba(15,23,42,.32);
+}
+
+html[data-vibekit-theme="light"] .modal {
+  background: #ffffff;
+  border-color: rgba(15,23,42,.09);
+  box-shadow: 0 30px 80px rgba(15,23,42,.24);
+}
+
+html[data-vibekit-theme="light"] #eventForm .title-input,
+html[data-vibekit-theme="light"] #eventForm .title-input:focus {
+  background: transparent;
+  border-color: rgba(15,23,42,.12);
+  border-bottom-color: rgba(15,23,42,.12);
+}
+
+html[data-vibekit-theme="light"] #eventForm .title-input:focus {
+  border-bottom-color: var(--accent);
+}
+
+html[data-vibekit-theme="light"] .field input,
+html[data-vibekit-theme="light"] .field textarea,
+html[data-vibekit-theme="light"] .time-fields input {
+  background: rgba(15,23,42,.03);
+  border-color: rgba(15,23,42,.1);
+}
+
+html[data-vibekit-theme="light"] .field input:focus,
+html[data-vibekit-theme="light"] .field textarea:focus,
+html[data-vibekit-theme="light"] .time-fields input:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+html[data-vibekit-theme="light"] .toast {
+  box-shadow: 0 14px 40px rgba(15,23,42,.18);
+}
+
+html[data-vibekit-theme="light"] .toast-action {
+  color: var(--accent);
+}

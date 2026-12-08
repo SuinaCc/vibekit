@@ -11,7 +11,7 @@
 [![GitHub Release](https://img.shields.io/badge/download-latest%20release-8B5CF6)](https://github.com/SuinaCc/vibekit/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows-6366F1)](https://github.com/SuinaCc/vibekit/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D946EF)](LICENSE)
-[![Electron](https://img.shields.io/badge/Electron-32-47848F)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/Electron-44-47848F)](https://www.electronjs.org/)
 
 </div>
 
@@ -27,7 +27,7 @@
 - 📱 **手机遥控** — 扫码连接，手机当远程键盘：语音输入（IME）、常用按键、自定义宏，毫秒级注入延迟
 - 🖥 **AI 网页快开** — 独立持久会话窗口快开 AI 网站，登录态跨重启保留，与主应用完全隔离
 
-## 🧰 内置插件（13 个）
+## 🧰 内置插件（16 个）
 
 | 插件 | 说明 |
 |---|---|
@@ -41,7 +41,10 @@
 | 搜索大师 | Everything 全盘文件秒搜 |
 | C盘清理 | 磁盘空间分析与大文件清理 |
 | 网络工具箱 | 日常网络诊断工具集合 |
-| 番茄钟 | 番茄工作法计时 + 喝水/起身提醒 |
+| 番茄钟 | 番茄工作法计时 + 喝水/起身提醒，支持全屏强力模式 |
+| 屏幕足迹 | 本地屏幕使用时间统计、应用排行与 7 天趋势 |
+| 日程表 | 月/周/日程三视图、彩色分类、月度统计与年度热力图 |
+| 桌面待办 | 可钉桌面的轻量待办清单，支持拖拽排序与玻璃透明度调节 |
 | 文件夹收藏 | 常用文件夹快速访问 |
 | 白板/黑板 | 手写涂鸦板，投屏讲解利器 |
 
@@ -70,7 +73,7 @@ npm run build
 npm run package:win
 ```
 
-**技术栈**：Electron 32 · electron-vite 2 · Vite 5 · TypeScript 5 · SolidJS · TailwindCSS · SQLite
+**技术栈**：Electron 44 · electron-vite 2 · Vite 5 · TypeScript 5 · SolidJS · TailwindCSS · SQLite
 
 ## 🧩 插件开发
 

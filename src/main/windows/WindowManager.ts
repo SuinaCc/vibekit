@@ -1,5 +1,6 @@
 import { BrowserWindow, screen } from 'electron';
 import * as path from 'path';
+import { DEFAULT_ACCENT, accentGlow, hexToRgb } from '@shared/theme';
 import { canUseAcrylic, canUseMica, isMacOS } from '../utils/platform';
 import type { ConfigService } from '../services/ConfigService';
 
@@ -38,7 +39,16 @@ export class WindowManager {
   private notificationHud: BrowserWindow | null = null;
   private notificationHudTimer: ReturnType<typeof setTimeout> | null = null;
   private miniBoundsTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  // Canonical intended content size per window. Windows re-applies the
+  // transparent window's invisible frame extents on every move and re-create,
+  // so re-reading the actual size would feed a rounded-up value back as the
+  // next target and the window would creep larger session after session.
+  private windowDragSizes: Map<number, { width: number; height: number }> = new Map();
+  // Actual content size minus intended size, captured once at creation. Saved
+  // bounds stay in "intended" units so the frame extents never accumulate.
+  private windowFrameOffsets: Map<number, { width: number; height: number }> = new Map();
   private pomodoroWidget: BrowserWindow | null = null;
+  private strongReminderWindows: BrowserWindow[] = [];
   private hudActionHandler: ((actionId: string) => void) | null = null;
   private trayStatusHandler: ((text: string) => void) | null = null;
 
@@ -171,12 +181,61 @@ export class WindowManager {
     if (!this.configService || win.isDestroyed()) return;
     try {
       const bounds = win.getBounds();
+      // Persist the intended content size, minus the frame extents captured at
+      // creation, so re-creating the window cannot inflate it a little more.
+      const [contentWidth, contentHeight] = win.getContentSize();
+      const offset = this.windowFrameOffsets.get(win.id);
+      const size = this.windowDragSizes.get(win.id) ?? {
+        width: contentWidth - (offset?.width ?? 0),
+        height: contentHeight - (offset?.height ?? 0),
+      };
       const map = { ...this.miniBoundsMap() };
-      map[pluginId] = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+      map[pluginId] = {
+        x: bounds.x,
+        y: bounds.y,
+        width: size.width,
+        height: size.height,
+      };
       this.configService.setValue('pluginWindowBounds', map);
     } catch {
       // ignore persistence failures
     }
+  }
+
+  /** Freeze the intended size so frame rounding cannot grow it. */
+  setWindowDragSize(win: BrowserWindow, size: { width: number; height: number }): void {
+    if (win.isDestroyed()) return;
+    this.windowDragSizes.set(win.id, { width: size.width, height: size.height });
+  }
+
+  /** Safety net for windows that were not created through createMiniToolWindow. */
+  ensureWindowDragSize(win: BrowserWindow): void {
+    if (win.isDestroyed() || this.windowDragSizes.has(win.id)) return;
+    const [width, height] = win.getContentSize();
+    this.windowDragSizes.set(win.id, { width, height });
+    this.windowFrameOffsets.set(win.id, { width: 0, height: 0 });
+  }
+
+  /**
+   * Update the intended size after a genuine user resize. Frame extents are
+   * subtracted so the persisted value stays in creation-time units.
+   */
+  refreshWindowContentSize(win: BrowserWindow): void {
+    if (win.isDestroyed()) return;
+    const canonical = this.windowDragSizes.get(win.id);
+    if (!canonical) return;
+    const offset = this.windowFrameOffsets.get(win.id) ?? { width: 0, height: 0 };
+    const [width, height] = win.getContentSize();
+    const next = { width: width - offset.width, height: height - offset.height };
+    // Ignore the 1-2px rounding wobble that comes from moving the window.
+    if (Math.abs(next.width - canonical.width) > 2 || Math.abs(next.height - canonical.height) > 2) {
+      this.windowDragSizes.set(win.id, next);
+    }
+  }
+
+  clearWindowDragSize(winId: number): void {
+    this.windowDragSizes.delete(winId);
+    this.windowFrameOffsets.delete(winId);
   }
 
   private schedulePersistMiniBounds(pluginId: string, win: BrowserWindow): void {
@@ -355,7 +414,12 @@ export class WindowManager {
   }
 
   // --- Mini Tool Window (floating plugin tool) ---
-  createMiniToolWindow(pluginId: string, width?: number, height?: number): number {
+  createMiniToolWindow(
+    pluginId: string,
+    width?: number,
+    height?: number,
+    options?: { transparentBackground?: boolean },
+  ): number {
     // Don't hide the search window when opening a mini tool
     this.cancelPendingHide();
 
@@ -385,6 +449,10 @@ export class WindowManager {
       y: bounds.y,
       width: bounds.width,
       height: bounds.height,
+      // Width/height in pluginWindowBounds are content sizes. Without this,
+      // frameless transparent windows inflate by their invisible frame extents
+      // every time the window is re-created from persisted bounds.
+      useContentSize: true,
       minWidth: 300,
       minHeight: 200,
       transparent: true,
@@ -404,12 +472,24 @@ export class WindowManager {
         webSecurity: true,
         additionalArguments: [`--plugin-id=${pluginId}`, this.themeModeArgument()],
       },
-      ...this.getBlurOptions('mini'),
+      ...this.getBlurOptions('mini', options?.transparentBackground === true),
     });
+
+    // Capture the invisible frame delta once, at creation, while no user
+    // resize has happened yet. Persisted bounds below stay in intended units.
+    const [createdWidth, createdHeight] = win.getContentSize();
+    this.windowFrameOffsets.set(win.id, {
+      width: createdWidth - bounds.width,
+      height: createdHeight - bounds.height,
+    });
+    this.windowDragSizes.set(win.id, { width: bounds.width, height: bounds.height });
 
     // Remember where the user puts each plugin window.
     win.on('moved', () => this.schedulePersistMiniBounds(pluginId, win));
-    win.on('resized', () => this.schedulePersistMiniBounds(pluginId, win));
+    win.on('resize', () => {
+      this.refreshWindowContentSize(win);
+      this.schedulePersistMiniBounds(pluginId, win);
+    });
     win.on('close', () => this.persistMiniBounds(pluginId, win));
 
     // Cancel search hide when this mini window gets focus
@@ -457,6 +537,8 @@ export class WindowManager {
       this.miniStack = this.miniStack.filter(id => id !== numericId);
       this.windows.delete(winKey);
       this.pluginOwners.delete(numericId);
+      this.windowDragSizes.delete(numericId);
+      this.windowFrameOffsets.delete(numericId);
       const pending = this.miniBoundsTimers.get(pluginId);
       if (pending) {
         clearTimeout(pending);
@@ -465,6 +547,25 @@ export class WindowManager {
     });
 
     return numericId;
+  }
+
+  /**
+   * Pin/unpin a plugin window. Pinned windows float above other apps and stay
+   * out of the taskbar, which is how a plugin can behave like a desktop widget.
+   */
+  setWindowPinned(win: BrowserWindow | null, pinned: boolean): { pinned: boolean } {
+    if (!win || win.isDestroyed()) return { pinned: false };
+    try {
+      win.setAlwaysOnTop(pinned, 'floating');
+      win.setSkipTaskbar(pinned);
+      if (pinned) win.moveTop();
+    } catch (err) {
+      console.warn('Failed to set window pinned state:', err);
+    }
+    try {
+      win.setVisibleOnAllWorkspaces(pinned, { visibleOnFullScreen: false });
+    } catch { /* macOS-only; ignore elsewhere */ }
+    return { pinned };
   }
 
   // --- Automation result window (floating output panel) ---
@@ -719,6 +820,8 @@ export class WindowManager {
     } catch (err) {
       console.warn('HUD action handler failed:', err);
     }
+    // Any action taken from the takeover overlay dismisses every screen.
+    this.closeStrongReminder();
   }
 
   setTrayStatusHandler(handler: (text: string) => void): void {
@@ -772,14 +875,18 @@ export class WindowManager {
       position = null;
     }
     const area = screen.getPrimaryDisplay().workArea;
-    const width = 216;
-    const height = 118;
+    // The card sits inset so its shadow can fade out inside the transparent
+    // window. If the shadow reaches past that margin it is hard-clipped at the
+    // window bounds and reads as a dark rectangle on light desktops.
+    const pad = 14;
+    const width = 208 + pad * 2;
+    const height = 110 + pad * 2;
     const x = position && Number.isFinite(position.x)
       ? Math.min(Math.max(position.x, area.x), area.x + area.width - width)
-      : area.x + area.width - width - 20;
+      : area.x + area.width - width - 10;
     const y = position && Number.isFinite(position.y)
       ? Math.min(Math.max(position.y, area.y), area.y + area.height - height)
-      : area.y + area.height - height - 44;
+      : area.y + area.height - height - 34;
 
     const win = new BrowserWindow({
       x,
@@ -809,9 +916,9 @@ export class WindowManager {
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
       *{box-sizing:border-box;margin:0;padding:0;user-select:none}
       html,body{background:transparent;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei',sans-serif}
-      .widget{position:absolute;inset:4px;display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;
+      .widget{position:absolute;inset:14px;display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;
         border-radius:18px;background:linear-gradient(160deg,rgba(24,25,46,.94),rgba(15,16,32,.94));
-        border:1px solid var(--wc,rgba(129,140,248,.4));box-shadow:0 14px 44px rgba(0,0,0,.5);
+        border:1px solid var(--wc,rgba(129,140,248,.4));box-shadow:0 4px 10px rgba(0,0,0,.38),0 1px 2px rgba(0,0,0,.25);
         -webkit-app-region:drag;cursor:default;animation:wIn .2s ease-out}
       @keyframes wIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
       .ringbox{position:relative;width:62px;height:62px;flex-shrink:0}
@@ -929,7 +1036,57 @@ export class WindowManager {
     }
   }
 
-  // --- In-app notification fallback (used when Windows blocks toasts) ---
+  // --- In-app notification HUD (always visible, themed, actionable) ---
+
+  /**
+   * Resolve the current appearance into the small palette the HUD needs.
+   * The HUD lives outside the renderer, so it cannot use the renderer's CSS
+   * variables; this is the one place that mirrors them.
+   */
+  private getHudTheme(): {
+    accent: string;
+    accent2: string;
+    glow: string;
+    soft: string;
+    border: string;
+    light: boolean;
+    bg1: string;
+    bg2: string;
+    text: string;
+    text2: string;
+    closeHover: string;
+    buttonBg: string;
+    buttonBorder: string;
+    track: string;
+  } {
+    let light = false;
+    let accent = DEFAULT_ACCENT;
+    try {
+      const appearance = this.configService?.get()?.appearance;
+      light = appearance?.themeMode === 'light';
+      if (appearance?.customAccentColor) accent = appearance.customAccentColor;
+    } catch {
+      // fall back to defaults
+    }
+    if (light && accent === DEFAULT_ACCENT) accent = '#4f46e5';
+    const rgb = hexToRgb(accent);
+    return {
+      accent,
+      accent2: `color-mix(in srgb, ${accent} 74%, #ffffff)`,
+      glow: accentGlow(accent),
+      soft: `rgba(${rgb},${light ? '.10' : '.16'})`,
+      border: `rgba(${rgb},${light ? '.28' : '.38'})`,
+      light,
+      bg1: light ? 'rgba(255,255,255,.98)' : 'rgba(27,28,50,.98)',
+      bg2: light ? 'rgba(247,248,252,.98)' : 'rgba(16,17,33,.98)',
+      text: light ? '#1a1a2e' : '#f3f4fb',
+      text2: light ? '#5b5b70' : '#a9abc2',
+      closeHover: light ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.09)',
+      buttonBg: light ? 'rgba(0,0,0,.045)' : 'rgba(255,255,255,.07)',
+      buttonBorder: light ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.14)',
+      track: light ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.07)',
+    };
+  }
 
   showNotificationHud(
     title: string,
@@ -937,7 +1094,11 @@ export class WindowManager {
     pluginId: string,
     options?: {
       actions?: Array<{ id: string; label: string; primary?: boolean }>;
-      sound?: { enabled: boolean; style: string };
+      sound?: { enabled: boolean; style: string; repeat?: number };
+      icon?: string;
+      appLabel?: string;
+      /** How long the HUD stays on screen. Defaults: 30s with actions, 9s without. */
+      timeoutMs?: number;
     },
   ): void {
     if (this.notificationHud && !this.notificationHud.isDestroyed()) {
@@ -950,12 +1111,23 @@ export class WindowManager {
 
     const actions = Array.isArray(options?.actions) ? options!.actions! : [];
     const hasActions = actions.length > 0;
+    const timeoutMs = Math.max(2000, Math.round(options?.timeoutMs ?? (hasActions ? 30000 : 9000)));
+    const theme = this.getHudTheme();
+    const icon = options?.icon || '🔔';
+    const appLabel = options?.appLabel || '番茄钟';
+
     const display = screen.getPrimaryDisplay();
-    const width = 380;
-    const height = hasActions ? 146 : 112;
-    const margin = 18;
-    const x = display.workArea.x + display.workArea.width - width - margin;
-    const y = display.workArea.y + display.workArea.height - height - margin;
+    // Transparent margin around the card: the shadow must fade to zero before
+    // the window bounds. When it was clipped at a 6px inset it painted a gray
+    // rectangular ring around the card whenever it contrasted with the desktop.
+    const pad = 18;
+    const width = 408 + pad * 2;
+    const height = (hasActions ? 176 : 128) + pad * 2;
+    const margin = 24;
+    // Keep the card's on-screen top edge where the old 6px inset put it.
+    const cardTop = margin + 6;
+    const x = display.workArea.x + Math.round((display.workArea.width - width) / 2);
+    const y = display.workArea.y + cardTop - pad;
 
     const win = new BrowserWindow({
       x,
@@ -981,50 +1153,94 @@ export class WindowManager {
     this.notificationHud = win;
     try {
       win.setAlwaysOnTop(true, 'screen-saver');
+      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     } catch { /* best effort */ }
 
-    const payload = JSON.stringify({ title, body, pluginId, actions, sound: options?.sound ?? null });
+    const payload = JSON.stringify({
+      title,
+      body,
+      pluginId,
+      actions,
+      icon,
+      appLabel,
+      timeoutMs,
+      sound: options?.sound ?? null,
+    });
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
       *{box-sizing:border-box;margin:0;padding:0}
-      html,body{background:transparent;overflow:hidden;font-family:'Segoe UI','Microsoft YaHei',sans-serif}
-      .hud{position:absolute;inset:0;display:flex;overflow:hidden;border-radius:14px;
-        background:linear-gradient(180deg,rgba(26,27,48,.98),rgba(18,19,36,.98));
-        border:1px solid rgba(99,102,241,.28);box-shadow:0 16px 48px rgba(0,0,0,.5);
-        animation:hudIn .22s cubic-bezier(.2,.8,.2,1)}
-      @keyframes hudIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
-      .accent{width:3px;background:linear-gradient(180deg,#818cf8,#8b5cf6);flex-shrink:0}
-      .content{flex:1;padding:12px 14px 11px;min-width:0;display:flex;flex-direction:column;gap:3px}
+      html,body{background:transparent;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased}
+      :root{
+        --accent:${theme.accent}; --accent-2:${theme.accent2}; --accent-glow:${theme.glow};
+        --accent-soft:${theme.soft}; --accent-border:${theme.border};
+        --hud-text:${theme.text}; --hud-text-2:${theme.text2}; --hud-bg-1:${theme.bg1}; --hud-bg-2:${theme.bg2};
+        --hud-border:${theme.border}; --btn-bg:${theme.buttonBg}; --btn-border:${theme.buttonBorder};
+        --track:${theme.track}; --close-hover:${theme.closeHover};
+        color-scheme:${theme.light ? 'light' : 'dark'};
+      }
+      .hud{position:absolute;inset:${pad}px;display:flex;border-radius:18px;overflow:hidden;color:var(--hud-text);
+        background:
+          radial-gradient(320px 160px at 2% 0%, var(--accent-soft), transparent 72%),
+          linear-gradient(180deg,var(--hud-bg-1),var(--hud-bg-2));
+        border:1px solid var(--hud-border);
+        box-shadow:0 4px 12px rgba(0,0,0,${theme.light ? '.16' : '.42'}),0 1px 3px rgba(0,0,0,${theme.light ? '.10' : '.28'}),inset 0 1px 0 rgba(255,255,255,${theme.light ? '.7' : '.045'});
+        animation:hudIn .32s cubic-bezier(.16,1,.3,1);cursor:pointer}
+      .hud::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+        animation:hudPulse 2.4s ease-out infinite}
+      @keyframes hudIn{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+      @keyframes hudPulse{0%{box-shadow:inset 0 0 0 0 var(--accent-glow)}55%{box-shadow:inset 0 0 0 10px transparent}100%{box-shadow:inset 0 0 0 0 transparent}}
+      .icon-wrap{flex-shrink:0;padding:18px 0 0 17px}
+      .icon{position:relative;width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;
+        font-size:23px;line-height:1;background:var(--accent-soft);border:1px solid var(--accent-border);
+        box-shadow:0 8px 24px var(--accent-soft)}
+      .icon::after{content:'';position:absolute;inset:-1px;border-radius:inherit;border:1px solid var(--accent-border);
+        animation:ringPulse 2.4s ease-out infinite}
+      @keyframes ringPulse{0%{transform:scale(1);opacity:.85}70%{transform:scale(1.28);opacity:0}100%{opacity:0}}
+      .content{flex:1;min-width:0;padding:13px 14px 12px 13px;display:flex;flex-direction:column}
       .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-      .app{font-size:10px;font-weight:600;color:#a5b4fc;letter-spacing:.08em;text-transform:uppercase}
-      .close{width:20px;height:20px;border:0;border-radius:6px;background:transparent;color:#7c7e96;cursor:pointer;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
-      .close:hover{background:rgba(255,255,255,.08);color:#f1f2f8}
-      .title{font-size:13px;font-weight:600;color:#f1f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .body{font-size:11px;line-height:1.45;color:#a9abc2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-      .actions{display:flex;gap:8px;margin-top:8px}
-      .abtn{flex:1;height:30px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.06);
-        color:#f1f2f8;font:inherit;font-size:12px;font-weight:500;cursor:pointer;padding:0 10px}
-      .abtn:hover{background:rgba(255,255,255,.12)}
-      .abtn.primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-color:transparent}
-      .abtn.primary:hover{filter:brightness(1.1)}
-      .hint{margin-top:auto;font-size:9px;color:#6b6c84}
+      .app{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.13em;text-transform:uppercase;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .close{width:22px;height:22px;flex-shrink:0;border:0;border-radius:7px;background:transparent;color:var(--hud-text-2);
+        cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+      .close:hover{background:var(--close-hover);color:var(--hud-text)}
+      .title{margin-top:4px;font-size:15px;font-weight:700;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .body{margin-top:3px;font-size:11.5px;line-height:1.5;color:var(--hud-text-2);
+        display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .actions{display:flex;gap:7px;margin-top:auto;padding-top:11px}
+      .abtn{flex:1;height:34px;border:1px solid var(--btn-border);border-radius:9px;background:var(--btn-bg);
+        color:var(--hud-text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:0 10px;
+        transition:transform .12s ease,filter .15s,background .15s}
+      .abtn:hover{filter:brightness(${theme.light ? '.96' : '1.12'})}
+      .abtn:active{transform:scale(.97)}
+      .abtn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;color:#fff;
+        box-shadow:0 6px 18px var(--accent-glow)}
+      .abtn.primary:hover{filter:brightness(1.08)}
+      .progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--track)}
+      .progress span{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left;
+        animation:hudCountdown linear forwards}
+      @keyframes hudCountdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+      @media (prefers-reduced-motion:reduce){
+        .hud,.hud::after,.icon::after,.progress span{animation:none!important}
+      }
     </style></head><body>
       <div class="hud" id="hud">
-        <div class="accent"></div>
+        <div class="icon-wrap"><div class="icon" id="icon"></div></div>
         <div class="content">
-          <div class="top"><span class="app">番茄钟</span><button class="close" id="close" title="关闭">×</button></div>
+          <div class="top"><span class="app" id="app"></span><button class="close" id="close" title="关闭">×</button></div>
           <div class="title" id="title"></div>
           <div class="body" id="body"></div>
           <div class="actions" id="actions" style="display:none"></div>
-          <div class="hint" id="hint"></div>
         </div>
+        <div class="progress" id="progress"><span id="progressBar"></span></div>
       </div>
       <script>
         var data = ${payload};
+        document.getElementById('icon').textContent = data.icon;
+        document.getElementById('app').textContent = data.appLabel;
         document.getElementById('title').textContent = data.title;
         document.getElementById('body').textContent = data.body;
-        document.getElementById('hint').textContent = data.actions && data.actions.length
-          ? ''
-          : '系统通知被拦截，已改用应用内提醒 · 点击打开番茄钟';
+        var bar = document.getElementById('progressBar');
+        if (data.timeoutMs > 0) bar.style.animationDuration = data.timeoutMs + 'ms';
+        else document.getElementById('progress').style.display = 'none';
         var actBox = document.getElementById('actions');
         if (data.actions && data.actions.length) {
           actBox.style.display = 'flex';
@@ -1047,21 +1263,25 @@ export class WindowManager {
             if (!Ctx) return;
             var ctx = new Ctx();
             var t0 = ctx.currentTime + 0.05;
-            var seq = data.sound.style === 'ding' ? [[880, 0], [660, 0.18]]
-              : data.sound.style === 'pulse' ? [[520, 0], [520, 0.22], [520, 0.44]]
-              : [[523, 0], [659, 0.16], [784, 0.32]];
-            seq.forEach(function (note) {
-              var osc = ctx.createOscillator();
-              var gain = ctx.createGain();
-              osc.type = 'sine';
-              osc.frequency.value = note[0];
-              gain.gain.setValueAtTime(0.001, t0 + note[1]);
-              gain.gain.exponentialRampToValueAtTime(0.22, t0 + note[1] + 0.02);
-              gain.gain.exponentialRampToValueAtTime(0.001, t0 + note[1] + 0.35);
-              osc.connect(gain).connect(ctx.destination);
-              osc.start(t0 + note[1]);
-              osc.stop(t0 + note[1] + 0.4);
-            });
+            var seq = data.sound.style === 'ding' ? [[880, 0, .26], [660, .2, .34], [990, .4, .3]]
+              : data.sound.style === 'pulse' ? [[520, 0, .16], [520, .26, .16], [520, .52, .16]]
+              : [[523.25, 0, .3], [659.25, .18, .3], [783.99, .36, .42]];
+            var repeat = Math.max(1, Math.min(3, Number(data.sound.repeat) || 1));
+            for (var r = 0; r < repeat; r += 1) {
+              seq.forEach(function (note) {
+                var at = t0 + r * 1.15 + note[1];
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = note[0];
+                gain.gain.setValueAtTime(0.001, at);
+                gain.gain.exponentialRampToValueAtTime(0.3, at + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, at + note[2]);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(at);
+                osc.stop(at + note[2] + 0.05);
+              });
+            }
           } catch (err) {}
         }
         document.getElementById('close').addEventListener('click', function (e) {
@@ -1089,7 +1309,278 @@ export class WindowManager {
     });
     this.notificationHudTimer = setTimeout(() => {
       if (!win.isDestroyed()) win.destroy();
-    }, hasActions ? 30000 : 9000);
+    }, timeoutMs);
+  }
+
+  /**
+   * Fullscreen takeover reminder ("强力模式"): one always-on-top overlay per
+   * display. It never auto-dismisses — the user must pick an action or close
+   * it. Any HUD action closes every overlay (see emitHudAction).
+   */
+  showStrongReminder(
+    title: string,
+    body: string,
+    pluginId: string,
+    options?: {
+      actions?: Array<{ id: string; label: string; primary?: boolean }>;
+      sound?: { enabled: boolean; style: string; repeat?: number };
+      icon?: string;
+      appLabel?: string;
+    },
+  ): void {
+    this.closeStrongReminder();
+    const actions = Array.isArray(options?.actions) ? options!.actions! : [];
+    const theme = this.getHudTheme();
+    const icon = options?.icon || '🍅';
+    const appLabel = options?.appLabel || '番茄钟';
+    const bg = theme.light ? '#f8f9fd' : '#080913';
+    const softText = theme.light ? '#8b8ba0' : '#6f7188';
+    const card = theme.light ? 'rgba(255,255,255,.78)' : 'rgba(255,255,255,.055)';
+    const cardBorder = theme.light ? 'rgba(15,23,42,.12)' : 'rgba(255,255,255,.14)';
+    const lightEdge = theme.light ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.12)';
+    const dotGrid = theme.light ? 'rgba(15,23,42,.10)' : 'rgba(255,255,255,.08)';
+    const titleShadow = theme.light ? 'rgba(15,23,42,.12)' : 'rgba(0,0,0,.45)';
+    const btnShadow = theme.light ? 'rgba(15,23,42,.14)' : 'rgba(0,0,0,.35)';
+
+    screen.getAllDisplays().forEach((display, index) => {
+      const payload = JSON.stringify({
+        title,
+        body,
+        pluginId,
+        actions,
+        icon,
+        appLabel,
+        // Only one screen plays the alert tone.
+        sound: index === 0 ? options?.sound ?? null : null,
+      });
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+        *{box-sizing:border-box;margin:0;padding:0}
+        html,body{width:100%;height:100%;overflow:hidden;background:${bg};
+          font-family:'Segoe UI Variable Display','Segoe UI Variable Text','Segoe UI','Microsoft YaHei',sans-serif;
+          -webkit-font-smoothing:antialiased}
+        :root{
+          --accent:${theme.accent}; --accent-2:${theme.accent2}; --accent-glow:${theme.glow};
+          --accent-soft:${theme.soft}; --accent-border:${theme.border};
+          --text:${theme.text}; --text-2:${theme.text2}; --text-3:${softText};
+          --card:${card}; --card-border:${cardBorder};
+          color-scheme:${theme.light ? 'light' : 'dark'};
+        }
+        .stage{position:fixed;inset:0;overflow:hidden;color:var(--text);
+          background:
+            radial-gradient(1100px 760px at 50% 4%, var(--accent-soft), transparent 62%),
+            radial-gradient(900px 700px at 88% 96%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+            radial-gradient(760px 560px at 8% 92%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 62%),
+            linear-gradient(180deg, ${theme.light ? '#fbfcff' : '#0a0b19'}, ${bg})}
+        .stage::before{content:'';position:absolute;inset:0;pointer-events:none;
+          background-image:radial-gradient(${dotGrid} 1px, transparent 1px);
+          background-size:30px 30px;
+          -webkit-mask-image:radial-gradient(circle at 50% 42%, transparent 0%, rgba(0,0,0,.45) 52%, #000 100%);
+          mask-image:radial-gradient(circle at 50% 42%, transparent 0%, rgba(0,0,0,.45) 52%, #000 100%);
+          opacity:.55}
+        .stage::after{content:'';position:absolute;inset:0;pointer-events:none;
+          box-shadow:inset 0 0 170px var(--accent-glow);
+          opacity:.4;animation:edgePulse 3.6s ease-in-out infinite}
+        @keyframes edgePulse{0%,100%{opacity:.22}50%{opacity:.72}}
+        .aurora{position:absolute;border-radius:50%;filter:blur(110px);pointer-events:none;
+          opacity:${theme.light ? '.32' : '.55'}}
+        .a1{width:56vw;height:56vw;left:50%;top:-22vw;margin-left:-28vw;background:var(--accent);
+          animation:drift1 16s ease-in-out infinite alternate}
+        .a2{width:42vw;height:42vw;right:-10vw;bottom:-14vw;background:var(--accent-2);
+          animation:drift2 20s ease-in-out infinite alternate}
+        @keyframes drift1{to{transform:translate3d(-6vw,4vh,0) scale(1.08)}}
+        @keyframes drift2{to{transform:translate3d(-8vw,-5vh,0) scale(1.12)}}
+        .center{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+          align-items:center;justify-content:center;text-align:center;padding:6vh 6vw;
+          animation:enter .65s cubic-bezier(.16,1,.3,1)}
+        @keyframes enter{from{opacity:0;transform:translateY(28px) scale(.985);filter:blur(6px)}
+          to{opacity:1;transform:none;filter:none}}
+        .badge{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;
+          background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);
+          font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+        .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+          animation:dotPulse 2s ease-out infinite}
+        @keyframes dotPulse{0%{box-shadow:0 0 0 0 var(--accent-glow)}
+          70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+        .badge .sep{width:1px;height:12px;background:var(--accent-border)}
+        .icon-wrap{position:relative;margin-top:clamp(28px,5vh,56px);display:flex;align-items:center;
+          justify-content:center;width:clamp(150px,18vh,220px);height:clamp(150px,18vh,220px)}
+        .icon{position:relative;z-index:2;width:clamp(96px,12vh,132px);height:clamp(96px,12vh,132px);
+          border-radius:32%;display:flex;align-items:center;justify-content:center;
+          font-size:clamp(46px,6vh,64px);line-height:1;
+          background:linear-gradient(160deg,
+            color-mix(in srgb, var(--accent) 26%, transparent),
+            color-mix(in srgb, var(--accent) 10%, transparent));
+          border:1px solid var(--accent-border);
+          box-shadow:0 26px 80px var(--accent-glow), inset 0 1px 0 ${lightEdge};
+          animation:iconPop .7s cubic-bezier(.16,1,.3,1) .1s backwards}
+        @keyframes iconPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+        .ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--accent-border);
+          opacity:0;animation:ringOut 3.2s ease-out infinite}
+        .r2{animation-delay:1.05s}.r3{animation-delay:2.1s}
+        @keyframes ringOut{0%{transform:scale(.62);opacity:.9}70%{opacity:0}
+          100%{transform:scale(1.18);opacity:0}}
+        .title{margin-top:clamp(24px,4vh,44px);font-size:clamp(44px,7vw,92px);font-weight:800;
+          letter-spacing:-.035em;line-height:1.04;text-shadow:0 10px 40px ${titleShadow}}
+        .body{margin-top:clamp(14px,2.4vh,24px);font-size:clamp(16px,1.7vw,23px);line-height:1.65;
+          color:var(--text-2);max-width:min(760px,80vw);white-space:pre-line}
+        .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,1.4vw,18px);
+          margin-top:clamp(36px,6vh,64px)}
+        .abtn{min-width:clamp(180px,20vw,230px);height:clamp(56px,7.2vh,68px);padding:0 34px;
+          border-radius:18px;border:1px solid var(--card-border);background:var(--card);color:var(--text);
+          font:inherit;font-size:clamp(16px,1.4vw,19px);font-weight:700;letter-spacing:-.01em;
+          cursor:pointer;transition:transform .16s ease,box-shadow .2s ease,filter .18s;
+          animation:enter .6s cubic-bezier(.16,1,.3,1) backwards}
+        .abtn:nth-child(1){animation-delay:.18s}.abtn:nth-child(2){animation-delay:.26s}
+        .abtn:nth-child(3){animation-delay:.34s}
+        .abtn:hover{transform:translateY(-2px);box-shadow:0 16px 40px ${btnShadow}}
+        .abtn:active{transform:translateY(0) scale(.985)}
+        .abtn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));
+          border-color:transparent;color:#fff;box-shadow:0 18px 54px var(--accent-glow)}
+        .abtn.primary:hover{filter:brightness(1.08)}
+        .hint{margin-top:clamp(26px,4vh,44px);font-size:13px;letter-spacing:.12em;color:var(--text-3)}
+        .escape{position:fixed;top:22px;right:26px;z-index:5;width:46px;height:46px;border-radius:50%;
+          border:1px solid var(--card-border);background:var(--card);color:var(--text-2);
+          font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;
+          justify-content:center;transition:background .16s,color .16s,transform .16s}
+        .escape:hover{background:var(--accent-soft);color:var(--accent);transform:rotate(90deg)}
+        @media (prefers-reduced-motion:reduce){
+          .center,.icon,.abtn,.aurora,.dot,.ring,.stage::after{animation:none!important}
+          .ring{opacity:.3}
+        }
+      </style></head><body>
+        <div class="stage" role="alertdialog" aria-modal="true" aria-live="assertive">
+          <div class="aurora a1"></div><div class="aurora a2"></div>
+          <button class="escape" id="close" title="关闭提醒">×</button>
+          <div class="center">
+            <div class="badge"><span class="dot"></span><span id="app"></span><span class="sep"></span><span>时间到</span></div>
+            <div class="icon-wrap">
+              <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+              <div class="icon" id="icon"></div>
+            </div>
+            <h1 class="title" id="title"></h1>
+            <p class="body" id="body"></p>
+            <div class="actions" id="actions"></div>
+            <p class="hint">强力模式 · 选择一项操作继续</p>
+          </div>
+        </div>
+        <script>
+          var data = ${payload};
+          document.getElementById('icon').textContent = data.icon;
+          document.getElementById('app').textContent = data.appLabel;
+          document.getElementById('title').textContent = data.title;
+          document.getElementById('body').textContent = data.body;
+          var actBox = document.getElementById('actions');
+          function fireAction(id) {
+            try { window.vibekitAPI.window.notifyHudAction(id); }
+            catch (err) { try { window.close(); } catch (err2) {} }
+          }
+          (data.actions || []).forEach(function (a) {
+            var b = document.createElement('button');
+            b.className = 'abtn' + (a.primary ? ' primary' : '');
+            b.textContent = a.label;
+            b.addEventListener('click', function (e) {
+              e.stopPropagation();
+              fireAction(a.id);
+            });
+            actBox.appendChild(b);
+          });
+          document.getElementById('close').addEventListener('click', function (e) {
+            e.stopPropagation();
+            fireAction('pomodoro:strong-dismiss');
+          });
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              fireAction('pomodoro:strong-dismiss');
+            } else if (e.key === 'Enter') {
+              var primary = actBox.querySelector('.abtn.primary') || actBox.querySelector('.abtn');
+              if (primary) primary.click();
+            }
+          });
+          function playSound() {
+            if (!data.sound || !data.sound.enabled) return;
+            try {
+              var Ctx = window.AudioContext || window.webkitAudioContext;
+              if (!Ctx) return;
+              var ctx = new Ctx();
+              var t0 = ctx.currentTime + 0.06;
+              var seq = data.sound.style === 'ding' ? [[880, 0, .26], [660, .2, .34], [990, .4, .3]]
+                : data.sound.style === 'pulse' ? [[520, 0, .16], [520, .26, .16], [520, .52, .16]]
+                : [[523.25, 0, .3], [659.25, .18, .3], [783.99, .36, .42]];
+              var repeat = Math.max(1, Math.min(3, Number(data.sound.repeat) || 1));
+              for (var r = 0; r < repeat; r += 1) {
+                seq.forEach(function (note) {
+                  var at = t0 + r * 1.15 + note[1];
+                  var osc = ctx.createOscillator();
+                  var gain = ctx.createGain();
+                  osc.type = 'sine';
+                  osc.frequency.value = note[0];
+                  gain.gain.setValueAtTime(0.001, at);
+                  gain.gain.exponentialRampToValueAtTime(0.34, at + 0.025);
+                  gain.gain.exponentialRampToValueAtTime(0.001, at + note[2]);
+                  osc.connect(gain).connect(ctx.destination);
+                  osc.start(at);
+                  osc.stop(at + note[2] + 0.05);
+                });
+              }
+            } catch (err) {}
+          }
+          playSound();
+        </script>
+      </body></html>`;
+
+      const win = new BrowserWindow({
+        x: display.bounds.x,
+        y: display.bounds.y,
+        width: display.bounds.width,
+        height: display.bounds.height,
+        show: false,
+        frame: false,
+        transparent: false,
+        backgroundColor: bg,
+        resizable: false,
+        movable: false,
+        minimizable: false,
+        maximizable: false,
+        fullscreenable: false,
+        alwaysOnTop: true,
+        skipTaskbar: true,
+        focusable: true,
+        hasShadow: false,
+        webPreferences: {
+          preload: this.preloadPath || undefined,
+          contextIsolation: true,
+          sandbox: false,
+          nodeIntegration: false,
+          backgroundThrottling: false,
+        },
+      });
+      this.strongReminderWindows.push(win);
+      try {
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+      } catch { /* best effort */ }
+
+      void win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+      win.once('ready-to-show', () => {
+        if (win.isDestroyed()) return;
+        win.show();
+        win.focus();
+      });
+      win.on('closed', () => {
+        this.strongReminderWindows = this.strongReminderWindows.filter((item) => item !== win);
+      });
+    });
+  }
+
+  closeStrongReminder(): void {
+    const wins = this.strongReminderWindows;
+    this.strongReminderWindows = [];
+    for (const win of wins) {
+      if (!win.isDestroyed()) {
+        try { win.destroy(); } catch { /* best effort */ }
+      }
+    }
   }
 
   // --- Cleanup ---
@@ -1102,6 +1593,7 @@ export class WindowManager {
       this.notificationHud.destroy();
     }
     this.notificationHud = null;
+    this.closeStrongReminder();
     this.closePomodoroWidget();
     for (const win of this.windows.values()) {
       if (!win.isDestroyed()) {
@@ -1112,9 +1604,20 @@ export class WindowManager {
   }
 
   // --- Platform-specific blur options ---
-  private getBlurOptions(kind: 'search' | 'mini' | 'recorder'): Record<string, unknown> {
+  private getBlurOptions(
+    kind: 'search' | 'mini' | 'recorder',
+    forceTransparent = false,
+  ): Record<string, unknown> {
     const materialSetting = this.configService?.get()?.appearance.nativeMaterial ?? 'auto';
     const opts: Record<string, unknown> = {};
+
+    // Plugins that draw their own panel need a genuinely transparent window;
+    // native acrylic/vibrancy would paint an opaque material underneath.
+    if (forceTransparent) {
+      opts.transparent = true;
+      opts.backgroundColor = '#00000000';
+      return opts;
+    }
 
     if (isMacOS()) {
       opts.transparent = true;

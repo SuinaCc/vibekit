@@ -36,5 +36,7 @@ export function manifestToPluginMeta(manifest: PluginManifest): PluginMeta {
     minAppVersion: manifest.minAppVersion,
     windowWidth: manifest.windowWidth,
     windowHeight: manifest.windowHeight,
+    transparentBackground: manifest.transparentBackground,
+    hideCloseButton: manifest.hideCloseButton,
   };
 }

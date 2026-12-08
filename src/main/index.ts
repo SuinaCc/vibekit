@@ -27,6 +27,7 @@ import { ScreenTimeService } from './services/ScreenTimeService';
 import { registerIpcHandlers } from './ipc/registerHandlers';
 import { ensureAppDirectories, getPluginsDir, getCacheDir, getBuiltinPluginsDir, getPluginDataDir } from './utils/paths';
 import { isMacOS } from './utils/platform';
+import { APP_USER_MODEL_ID, applyWindowIdentity } from './utils/windowIdentity';
 import * as fs from 'fs';
 
 // Services
@@ -57,30 +58,18 @@ const isDev = !app.isPackaged;
 app.setName('VibeKit');
 
 // Windows toast notifications need an AppUserModelID that matches the
-// installed Start Menu shortcut. Packaged builds use electron-builder's appId;
-// dev builds get their own id so the taskbar doesn't label windows "Electron".
-if (process.platform === 'win32') {
-  app.setAppUserModelId(isDev ? 'com.vibekit.app.dev' : 'com.vibekit.app');
+// installed Start Menu shortcut. Only packaged builds have that shortcut. In
+// dev the process AUMID stays unset; applyWindowIdentity() gives each window a
+// shortcut-free AUMID so Explorer cannot fall back to Electron.lnk.
+if (process.platform === 'win32' && !isDev) {
+  app.setAppUserModelId(APP_USER_MODEL_ID);
 }
 
-// The BrowserWindow `icon` option alone is not enough on Windows taskbars:
-// without per-window app details, dev windows are grouped under electron.exe
-// and show the Electron logo. Apply the real icon and name to every window.
+// Apply the real icon and an explicit taskbar identity to every window,
+// including popups created by window.open. In dev this prevents Explorer from
+// grouping the window under the Start Menu's Electron shortcut.
 app.on('browser-window-created', (_event, win) => {
-  if (process.platform !== 'win32') return;
-  const iconPath = app.isPackaged
-    ? path.join(process.resourcesPath, 'icon.png')
-    : path.join(app.getAppPath(), 'build', 'icon.png');
-  try { win.setIcon(iconPath); } catch { /* icon missing */ }
-  try {
-    win.setAppDetails({
-      appId: isDev ? 'com.vibekit.app.dev' : 'com.vibekit.app',
-      appIconPath: iconPath,
-      appIconIndex: 0,
-      relaunchCommand: process.execPath,
-      relaunchDisplayName: 'VibeKit',
-    });
-  } catch { /* unsupported on this Electron build */ }
+  applyWindowIdentity(win);
 });
 
 // The renderer and plugins are served through app://. Mark it as a standard,
@@ -496,7 +485,7 @@ function getDefaultPluginHTML(pluginId: string, accent: string, glow: string): s
 // --- Tray setup ---
 function createTray(): void {
   try {
-    // 托盘用极简 V 专用图标（16px 下细节图标会糊成一团）
+    // 托盘直接使用品牌积木 V（16px 下仍可辨认），保持与窗口/任务栏一致
     const iconPath = isDev
       ? path.join(app.getAppPath(), 'build', 'tray.png')
       : path.join(process.resourcesPath, 'tray.png');

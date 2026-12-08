@@ -7,7 +7,7 @@
   :root {
     color-scheme: dark;
     --accent: #6366f1;
-    --accent-2: #8b5cf6;
+    --accent-2: color-mix(in srgb, var(--accent) 82%, #000);
     --accent-light: #a5b4fc;
     --accent-glow: rgba(99,102,241,.35);
     --success: #34d399;
@@ -20,10 +20,10 @@
     --surface: rgba(255,255,255,.035);
     --surface-2: rgba(255,255,255,.06);
     --radius: 18px;
-    --phase-color: #818cf8;
-    --phase-soft: rgba(129,140,248,.14);
-    --phase-border: rgba(129,140,248,.28);
-    --phase-glow: rgba(129,140,248,.35);
+    --phase-color: var(--accent);
+    --phase-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+    --phase-border: color-mix(in srgb, var(--accent) 28%, transparent);
+    --phase-glow: var(--accent-glow);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -35,8 +35,8 @@
   .app {
     height: 100%; overflow-y: auto; padding: 28px 18px 22px;
     background:
-      radial-gradient(900px 420px at 50% -12%, rgba(99,102,241,.16), transparent 70%),
-      radial-gradient(620px 320px at 105% 8%, rgba(139,92,246,.08), transparent 62%);
+      radial-gradient(900px 420px at 50% -12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+      radial-gradient(620px 320px at 105% 8%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%);
     scrollbar-width: thin; scrollbar-color: var(--accent) transparent;
   }
   ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -49,7 +49,7 @@
   .tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: color .15s, background .15s, box-shadow .15s; }
   .tab svg { width: 15px; height: 15px; opacity: .75; flex-shrink: 0; }
   .tab:hover { color: var(--text); background: rgba(255,255,255,.04); }
-  .tab.active { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 4px 18px rgba(99,102,241,.35); }
+  .tab.active { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 4px 18px var(--accent-glow); }
   .tab.active svg { opacity: 1; }
 
   .view { display: none; }
@@ -68,8 +68,8 @@
   .btn:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.13); }
   .btn:active { transform: scale(.97); }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; box-shadow: 0 6px 18px rgba(99,102,241,.28); }
-  .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 8px 24px rgba(99,102,241,.4); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent); }
+  .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 40%, transparent); }
   .btn-lg { height: 44px; padding: 0 28px; font-size: 13px; font-weight: 600; border-radius: 12px; }
   .btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
   .btn-ghost:hover { background: rgba(255,255,255,.06); color: var(--text); }
@@ -112,14 +112,14 @@
   .chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
   .chip { height: 28px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: var(--text-2); font: inherit; font-size: 11px; font-weight: 500; cursor: pointer; transition: all .15s; }
   .chip:hover { background: rgba(255,255,255,.09); color: var(--text); }
-  .chip.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; box-shadow: 0 3px 12px rgba(99,102,241,.3); }
+  .chip.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
 
   .interrupt-row { display: none; margin-top: 10px; }
   .interrupt-row.show { display: block; }
   .timer-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 
   /* onboarding banner */
-  .onboard { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(99,102,241,.09); border: 1px solid rgba(99,102,241,.22); margin-bottom: 16px; }
+  .onboard { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); margin-bottom: 16px; }
   .onboard .ob-icon { font-size: 18px; flex-shrink: 0; }
   .onboard .ob-main { flex: 1; min-width: 0; }
   .onboard .ob-title { font-size: 12px; font-weight: 600; }
@@ -154,7 +154,7 @@
   .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
   .switch i { position: relative; width: 34px; height: 19px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.08); flex-shrink: 0; transition: all .18s; }
   .switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #9a9cb3; transition: all .18s; }
-  .switch input:checked + i { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; box-shadow: 0 0 10px rgba(99,102,241,.35); }
+  .switch input:checked + i { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; box-shadow: 0 0 10px var(--accent-glow); }
   .switch input:checked + i::after { transform: translateX(15px); background: #fff; }
   .switch input:focus-visible + i { box-shadow: 0 0 0 3px var(--accent-glow); }
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text-2); }
@@ -179,7 +179,7 @@
   .bar.stand > span { background: linear-gradient(90deg, var(--accent), var(--success)); }
   .quick-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
   .quick-add input { width: 108px; }
-  .calc-box { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(99,102,241,.08); border: 1px solid rgba(99,102,241,.18); }
+  .calc-box { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
   .calc-box .calc-value { font-size: 17px; font-weight: 700; margin-top: 2px; }
   .stand-hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 18px; }
   .stand-icon { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.2); color: var(--success); margin-bottom: 10px; }
@@ -188,14 +188,14 @@
   .stand-count small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
   .mini-chart { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin-top: 12px; }
   .mini-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; justify-content: flex-end; height: 100%; }
-  .mini-bar { width: 60%; min-height: 2px; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, #a5b4fc, #6366f1); }
+  .mini-bar { width: 60%; min-height: 2px; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent)); }
   .mini-label { font-size: 8px; color: var(--muted); }
   .mini-val { font-size: 8px; color: var(--text-2); }
 
   /* ---------- reminder list ---------- */
   .reminder-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.055); }
   .reminder-row:first-child { border-top: none; }
-  .reminder-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.16); color: var(--accent-light); flex-shrink: 0; }
+  .reminder-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-light); flex-shrink: 0; }
   .reminder-icon svg { width: 17px; height: 17px; }
   .reminder-main { flex: 1; min-width: 0; }
   .reminder-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -221,7 +221,7 @@
   .report-table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 11px; }
   .report-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
   .report-table td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.04); color: #c8c9da; font-variant-numeric: tabular-nums; }
-  .report-table tr.today td { color: var(--text); background: rgba(99,102,241,.07); }
+  .report-table tr.today td { color: var(--text); background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .report-table tr:last-child td { border-bottom: none; }
   .table-wrap { max-height: 260px; overflow-y: auto; }
   .range-seg { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.045); border: 1px solid var(--border); }
@@ -230,7 +230,7 @@
 
   /* ---------- modal / toast ---------- */
   .modal-overlay { position: fixed; inset: 0; background: rgba(4,5,12,.7); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; animation: fadeIn .15s ease-out; }
-  .modal-box { width: min(480px, 100%); max-height: 86vh; overflow-y: auto; background: #15162a; border: 1px solid rgba(99,102,241,.22); border-radius: 18px; padding: 20px; box-shadow: 0 24px 80px rgba(0,0,0,.55); animation: modalIn .18s ease-out; }
+  .modal-box { width: min(480px, 100%); max-height: 86vh; overflow-y: auto; background: #15162a; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 18px; padding: 20px; box-shadow: 0 24px 80px rgba(0,0,0,.55); animation: modalIn .18s ease-out; }
   .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .modal-head h3 { font-size: 15px; font-weight: 600; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
@@ -247,7 +247,7 @@
   .toast.warn { border-color: rgba(251,191,36,.32); color: #fcd34d; }
   .toast.ok { border-color: rgba(52,211,153,.3); color: #6ee7b7; }
   .toast .toast-action { border: 0; background: transparent; color: var(--accent-light); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
-  .toast .toast-action:hover { background: rgba(99,102,241,.15); }
+  .toast .toast-action:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 
   @media (max-width: 820px) {
     .focus-grid, .split { grid-template-columns: 1fr; }
@@ -561,7 +561,10 @@
     return phase === 'shortBreak' ? '短休息' : phase === 'longBreak' ? '长休息' : '专注';
   }
   function phaseColor(phase) {
-    return phase === 'shortBreak' ? '#34d399' : phase === 'longBreak' ? '#fbbf24' : '#818cf8';
+    if (phase === 'shortBreak') return '#34d399';
+    if (phase === 'longBreak') return '#fbbf24';
+    var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    return /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#818cf8';
   }
   function statusLabel(status) {
     return status === 'running' ? '运行中' : status === 'paused' ? '已暂停' : '待开始';
@@ -776,7 +779,7 @@
       var h = Math.max(2, Math.round((d.standUps / max) * 42));
       var isToday = d.date === report.today.date;
       return '<div class="mini-col"><div class="mini-val">' + d.standUps + '</div>'
-        + '<div class="mini-bar" style="height:' + h + 'px' + (isToday ? ';box-shadow:0 0 8px rgba(99,102,241,.5)' : '') + '"></div>'
+        + '<div class="mini-bar" style="height:' + h + 'px' + (isToday ? ';box-shadow:0 0 8px var(--accent-glow)' : '') + '"></div>'
         + '<div class="mini-label">' + d.date.slice(5) + '</div></div>';
     }).join('');
     $('standTrend').innerHTML = html;
@@ -1032,7 +1035,9 @@
       + '<div class="switch-row"><span>提醒声音</span><label class="switch"><input type="checkbox" id="mSound"' + (s.notifySound ? ' checked' : '') + '><i></i></label></div>'
       + '<div class="switch-row"><span>全局快捷键 Ctrl+Alt+P 开始/暂停</span><label class="switch"><input type="checkbox" id="mShortcut"' + (s.globalShortcutEnabled ? ' checked' : '') + '><i></i></label></div>'
       + '<div class="switch-row"><span>桌面悬浮小组件</span><label class="switch"><input type="checkbox" id="mWidget"' + (s.showFloatingWidget ? ' checked' : '') + '><i></i></label></div>'
+      + '<div class="switch-row"><span>强力模式 · 所有提醒全屏</span><div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn small-btn" id="mPreviewStrong">预览</button><label class="switch"><input type="checkbox" id="mStrong"' + (s.strongMode ? ' checked' : '') + '><i></i></label></div></div>'
       + '</div>'
+      + '<p class="hint" style="margin:-4px 0 4px">开启后，计时结束会用全屏提醒接管所有屏幕，选择操作或关闭后才会消失。</p>'
       + '<div class="field modal-field"><span>提示音风格</span><div class="segmented" id="mStyleSeg">'
       + '<button type="button" data-style="chime" class="' + (styleText === 'chime' ? 'active' : '') + '">风铃</button>'
       + '<button type="button" data-style="ding" class="' + (styleText === 'ding' ? 'active' : '') + '">叮咚</button>'
@@ -1061,6 +1066,9 @@
         toast('已发送测试通知；若系统未显示，会自动弹出应用内提醒', 'ok');
       } catch (e) { toast('发送失败: ' + e.message); }
     });
+    $('mPreviewStrong').addEventListener('click', function () {
+      vibekit.pomodoro.testStrong().catch(function (e) { toast('预览失败: ' + e.message); });
+    });
     $('mNotifSettings').addEventListener('click', function () {
       vibekit.pomodoro.openNotificationSettings().catch(function (e) { toast('打开设置失败: ' + e.message); });
     });
@@ -1076,6 +1084,7 @@
           soundStyle: soundStyle,
           globalShortcutEnabled: $('mShortcut').checked,
           showFloatingWidget: $('mWidget').checked,
+          strongMode: $('mStrong').checked,
         });
         hydrate(state, true);
         closeModal();
@@ -1247,7 +1256,7 @@
       var peak = v === maxHour && v > 0;
       return '<div class="chart-col">'
         + '<div class="chart-val">' + (v > 0 ? Math.round(v) : '') + '</div>'
-        + '<div class="chart-bar" style="height:' + barH + 'px;background:linear-gradient(180deg,' + (peak ? '#fbbf24' : '#a5b4fc') + ',' + (peak ? '#f59e0b' : '#6366f1') + ')"></div>'
+        + '<div class="chart-bar" style="height:' + barH + 'px;background:linear-gradient(180deg,' + (peak ? '#fbbf24' : 'color-mix(in srgb, var(--accent) 62%, #fff)') + ',' + (peak ? '#f59e0b' : 'var(--accent)') + ')"></div>'
         + '<div class="chart-label">' + (h % 3 === 0 ? h : '') + '</div></div>';
     }).join('');
 
@@ -1265,7 +1274,7 @@
 
     $('reportCharts').innerHTML =
       '<div class="chart-section"><div class="chart-head"><span>累计 ' + esc(fmtDur(totalFocus)) + ' · ' + totalPomodoros + ' 个番茄 · 连续 ' + streak + ' 天</span><span>范围：近 ' + report.rangeDays + ' 天</span></div></div>'
-      + chartHtml('专注分钟', '单位：分钟', days.map(function (d) { return d.focusMinutes; }), maxFocus, '#a5b4fc', '#6366f1', function (v) { return v; })
+      + chartHtml('专注分钟', '单位：分钟', days.map(function (d) { return d.focusMinutes; }), maxFocus, 'color-mix(in srgb, var(--accent) 62%, #fff)', 'var(--accent)', function (v) { return v; })
       + chartHtml('饮水', '目标 ' + fmtMl(report.waterGoalMl), days.map(function (d) { return d.waterMl; }), maxWater, '#67e8f9', '#06b6d4', function (v) { return fmtMl(v); })
       + '<div class="chart-section"><div class="chart-head"><span>专注时段分布</span><span>一天中什么时间你最专注（全范围累计，分钟）</span></div><div class="chart tight">' + hourBars + '</div></div>';
 
@@ -1428,6 +1437,18 @@
           toast((payload.title || '提醒') + (payload.body ? ' · ' + payload.body : ''), 'warn');
         });
       }
+    }
+
+    // The VibeKit bridge applies theme changes as inline CSS variables; repaint
+    // the accent-derived JS colors (ring, phase card) when that happens.
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        lastRingColor = '';
+        if (S) { renderFocus(); paintTimer(); }
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style', 'data-vibekit-theme'],
+      });
     }
 
     window.addEventListener('focus', refresh);
