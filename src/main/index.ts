@@ -233,9 +233,16 @@ html[data-vibekit-theme="light"] {
 }
 html[data-vibekit-theme="light"] body { color: var(--vibekit-text); }
 html[data-vibekit-theme="light"] .card { background: var(--vibekit-surface); border-color: var(--vibekit-border); }
+/* Inputs blend into the glass panel instead of rendering as a gray box.
+   Only colors are overridden (never border-width), so plugins that use
+   border:0 or a custom accent border keep their own shape. */
 html[data-vibekit-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 html[data-vibekit-theme="light"] textarea,
-html[data-vibekit-theme="light"] select { background-color: var(--vibekit-surface-2); border-color: var(--vibekit-border); color: var(--vibekit-text); }
+html[data-vibekit-theme="light"] select { background-color: transparent !important; border-color: transparent !important; color: var(--vibekit-text); }
+/* Focus restores a subtle accent outline for usability. */
+html[data-vibekit-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+html[data-vibekit-theme="light"] textarea:focus,
+html[data-vibekit-theme="light"] select:focus { border-color: var(--accent) !important; }
 html[data-vibekit-theme="light"] input::placeholder,
 html[data-vibekit-theme="light"] textarea::placeholder { color: var(--vibekit-text-3); }
 html[data-vibekit-theme="light"] .toast { background: var(--vibekit-overlay); border-color: var(--vibekit-border); color: var(--vibekit-text); }
