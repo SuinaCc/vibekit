@@ -640,10 +640,11 @@
     color: var(--vibekit-text-3, var(--muted));
   }
 
-  /* 低不透明度时的文字对比保护：面板几乎透明，文字靠自身阴影在任何壁纸上保持可读 */
-  body.low-alpha .panel { text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 8px rgba(0,0,0,.18); }
+  /* 低不透明度时的文字对比保护：深色玻璃 + 白字，用轻阴影在任意壁墙上保持可读。
+     绝不再用「黑字 + 白描边」——那种组合又脏又难读。 */
+  body.low-alpha .panel { text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 0 6px rgba(0,0,0,.25); }
   html[data-vibekit-theme="light"] body.low-alpha .panel {
-    text-shadow: 0 1px 2px rgba(255,255,255,.75), 0 0 8px rgba(255,255,255,.4);
+    text-shadow: 0 1px 2px rgba(255,255,255,.7);
   }
 
   /* 外观切换：窗口背景是透出桌面壁纸的，文字配色必须能脱离应用主题单独指定 */
@@ -786,12 +787,11 @@
     <div class="appearance-row">
       <span>外观</span>
       <div class="seg" id="appearanceSeg" role="group" aria-label="外观配色">
-        <button type="button" data-mode="auto">自动</button>
         <button type="button" data-mode="dark">深色</button>
         <button type="button" data-mode="light">浅色</button>
       </div>
     </div>
-    <div class="pop-hint">窗口透出的是桌面壁纸，所以外观可独立设置：暗色壁纸选「深色」（浅字），亮色壁纸选「浅色」（深字）。「自动」跟随 VibeKit 主题。</div>
+    <div class="pop-hint">窗口透出的是桌面壁纸，颜色与 VibeKit 主题无关。默认「深色」玻璃 + 白字，适合绝大多数壁纸；亮色壁纸可选「浅色」（黑字）。</div>
   </div>
 </div>
 
@@ -812,7 +812,7 @@
     filter: 'all',
     alpha: 0.72,
     pinned: true,
-    appearance: 'auto', // auto = 跟随应用主题；dark / light = 强制配色（窗口透出桌面时用）
+    appearance: 'dark', // 默认深色玻璃 + 白字：窗口透明时背景是桌面壁纸，深色配色在任何壁纸上都可读
   };
 
   var els = {
@@ -922,12 +922,13 @@
   }
 
   function sanitizePrefs(raw) {
-    var prefs = { filter: 'all', alpha: 0.72, pinned: true, appearance: 'auto' };
+    var prefs = { filter: 'all', alpha: 0.72, pinned: true, appearance: 'dark' };
     if (!raw || typeof raw !== 'object') return prefs;
     if (raw.filter === 'active' || raw.filter === 'done' || raw.filter === 'all') prefs.filter = raw.filter;
     if (typeof raw.alpha === 'number' && isFinite(raw.alpha)) prefs.alpha = clamp(raw.alpha, 0, 1);
     if (typeof raw.pinned === 'boolean') prefs.pinned = raw.pinned;
-    if (raw.appearance === 'dark' || raw.appearance === 'light' || raw.appearance === 'auto') prefs.appearance = raw.appearance;
+    // 旧的 'auto' 会在深色壁纸上变成黑字，一律迁移到默认深色（白字）
+    if (raw.appearance === 'dark' || raw.appearance === 'light') prefs.appearance = raw.appearance;
     return prefs;
   }
 
@@ -986,26 +987,22 @@
   }
 
   // ---------- 外观（独立于应用主题） ----------
-  // 窗口是透明的，实际背景是桌面壁纸；浅色主题 + 深色壁纸时黑字会完全消失，
-  // 所以允许用户固定深/浅外观，直接切换 html[data-vibekit-theme] 复用两套样式。
-  var coreTheme = document.documentElement.getAttribute('data-vibekit-theme') === 'light' ? 'light' : 'dark';
+  // 窗口是透明的，实际背景是桌面壁纸与应用主题无关；直接强制 dark/light 复用两套样式。
+  // 默认 dark（白字），避免深色壁纸上的黑字不可读。
 
   function forcedAppearance() {
-    return state.appearance === 'light' || state.appearance === 'dark' ? state.appearance : 'auto';
+    return state.appearance === 'light' ? 'light' : 'dark';
   }
 
   function applyPanelRgb(mode) {
-    var html = document.documentElement;
-    if (mode === 'auto') html.style.removeProperty('--panel-rgb');
-    else html.style.setProperty('--panel-rgb', mode === 'dark' ? '20,21,38' : '255,255,255');
+    document.documentElement.style.setProperty('--panel-rgb', mode === 'dark' ? '20,21,38' : '255,255,255');
   }
 
   function applyAppearance(persistPref) {
     var mode = forcedAppearance();
     var html = document.documentElement;
-    var target = mode === 'auto' ? coreTheme : mode;
-    if (html.getAttribute('data-vibekit-theme') !== target) {
-      html.setAttribute('data-vibekit-theme', target);
+    if (html.getAttribute('data-vibekit-theme') !== mode) {
+      html.setAttribute('data-vibekit-theme', mode);
     }
     applyPanelRgb(mode);
     syncAppearanceButtons(mode);
@@ -1347,7 +1344,7 @@
       if (!btn) return;
       event.stopPropagation();
       var mode = btn.getAttribute('data-mode');
-      state.appearance = mode === 'dark' || mode === 'light' ? mode : 'auto';
+      state.appearance = mode === 'light' ? 'light' : 'dark';
       applyAppearance(true);
     });
   }
@@ -1382,9 +1379,7 @@
       var mode = forcedAppearance();
       var html = document.documentElement;
       var cur = html.getAttribute('data-vibekit-theme');
-      if (mode === 'auto') {
-        if (cur === 'light' || cur === 'dark') coreTheme = cur;
-      } else if (cur !== mode) {
+      if (cur !== mode) {
         // 核心按自己的主题重绘了，这里把用户的强制外观写回去
         html.setAttribute('data-vibekit-theme', mode);
         applyPanelRgb(mode);
