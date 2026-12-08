@@ -482,6 +482,7 @@
   var ringC = 0;
   var lastRingColor = '';
   var lastSeconds = -1;
+  var lastCountdownSec = -1;
   var chipMinutes = 25;
 
   function $(id) { return document.getElementById(id); }
@@ -546,7 +547,8 @@
     if (!ts) return '—';
     var diff = ts - (Date.now() + offset);
     if (diff <= 0) return '即将提醒';
-    var total = Math.floor(diff / 1000);
+    // ceil：刚设置 30 分钟提醒时显示 30:00 而不是 29:59，倒数更符合直觉
+    var total = Math.ceil(diff / 1000);
     var h = Math.floor(total / 3600);
     var m = Math.floor((total % 3600) / 60);
     var s = total % 60;
@@ -593,6 +595,7 @@
     S = state;
     offset = state.serverTime - Date.now();
     lastSeconds = -1;
+    lastCountdownSec = -1;
     renderAll(fillForms);
   }
 
@@ -718,6 +721,13 @@
     if (seconds !== lastSeconds) {
       lastSeconds = seconds;
       $('timeText').textContent = fmtRemain(remain);
+    }
+    // 提醒倒计时（喝水 / 站立）与主计时器是两条独立时间线：
+    // 番茄钟未启动时 remain 恒定，旧逻辑把它绑在 seconds 变化上，导致
+    // 「还有 xx 分 xx 秒」永远停在首次渲染值。这里按墙上时钟每秒刷新。
+    var wallSec = Math.floor((Date.now() + offset) / 1000);
+    if (wallSec !== lastCountdownSec) {
+      lastCountdownSec = wallSec;
       updateCountdowns();
     }
   }
