@@ -2,7 +2,7 @@
   "id": "local.todo",
   "name": "桌面待办",
   "desc": "可钉在桌面的轻量待办清单 · 背景透明度可调 · 图标文字始终清晰",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "VibeKit",
   "icon": "assets/icon.svg",
   "keywords": ["待办", "待办事项", "todo", "任务", "清单", "便签", "checklist", "桌面", "清单工具", "to-do"],

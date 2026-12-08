@@ -640,6 +640,61 @@
     color: var(--vibekit-text-3, var(--muted));
   }
 
+  /* 低不透明度时的文字对比保护：面板几乎透明，文字靠自身阴影在任何壁纸上保持可读 */
+  body.low-alpha .panel { text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 8px rgba(0,0,0,.18); }
+  html[data-vibekit-theme="light"] body.low-alpha .panel {
+    text-shadow: 0 1px 2px rgba(255,255,255,.75), 0 0 8px rgba(255,255,255,.4);
+  }
+
+  /* 外观切换：窗口背景是透出桌面壁纸的，文字配色必须能脱离应用主题单独指定 */
+  .appearance-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid var(--vibekit-border, rgba(255,255,255,.07));
+  }
+  .appearance-row > span {
+    font-size: 10.5px;
+    color: var(--vibekit-text-2, var(--text-2));
+  }
+  .seg {
+    display: flex;
+    gap: 3px;
+    margin-left: auto;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(255,255,255,.06);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.18);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--vibekit-text-2, var(--text-2));
+    font-size: 10.5px;
+    font-family: inherit;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .seg button:hover { color: var(--vibekit-text, var(--text)); }
+  .seg button.on {
+    background: rgba(255,255,255,.16);
+    color: var(--vibekit-text, var(--text));
+    font-weight: 600;
+  }
+  html[data-vibekit-theme="light"] .seg {
+    background: rgba(15,23,42,.06);
+    box-shadow: inset 0 1px 2px rgba(15,23,42,.08);
+  }
+  html[data-vibekit-theme="light"] .seg button.on {
+    background: #fff;
+    color: #1b1c28;
+    box-shadow: 0 1px 3px rgba(15,23,42,.16);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: .01ms !important;
@@ -728,7 +783,15 @@
     <div class="pop-head"><span>背景不透明度</span><span id="alphaVal">72%</span></div>
     <input type="range" id="alphaRange" min="0" max="100" step="1" value="72" aria-label="背景不透明度" />
     <div class="pop-scale"><span>更透</span><span>更实</span></div>
-    <div class="pop-hint">0% 为清透玻璃；只调整面板背景，文字与图标始终清晰。拖动窗口顶部可移动位置。</div>
+    <div class="appearance-row">
+      <span>外观</span>
+      <div class="seg" id="appearanceSeg" role="group" aria-label="外观配色">
+        <button type="button" data-mode="auto">自动</button>
+        <button type="button" data-mode="dark">深色</button>
+        <button type="button" data-mode="light">浅色</button>
+      </div>
+    </div>
+    <div class="pop-hint">窗口透出的是桌面壁纸，所以外观可独立设置：暗色壁纸选「深色」（浅字），亮色壁纸选「浅色」（深字）。「自动」跟随 VibeKit 主题。</div>
   </div>
 </div>
 
@@ -749,6 +812,7 @@
     filter: 'all',
     alpha: 0.72,
     pinned: true,
+    appearance: 'auto', // auto = 跟随应用主题；dark / light = 强制配色（窗口透出桌面时用）
   };
 
   var els = {
@@ -772,6 +836,7 @@
     opacityPop: document.getElementById('opacityPop'),
     alphaRange: document.getElementById('alphaRange'),
     alphaVal: document.getElementById('alphaVal'),
+    appearanceSeg: document.getElementById('appearanceSeg'),
     saveState: document.getElementById('saveState'),
   };
 
@@ -819,7 +884,7 @@
     var todosSnapshot = state.todos.map(function (item) {
       return { id: item.id, text: item.text, done: item.done, createdAt: item.createdAt };
     });
-    var prefsSnapshot = { filter: state.filter, alpha: state.alpha, pinned: state.pinned };
+    var prefsSnapshot = { filter: state.filter, alpha: state.alpha, pinned: state.pinned, appearance: state.appearance };
     var run = function () {
       return Promise.all([
         storage.set(TODOS_KEY, todosSnapshot),
@@ -857,11 +922,12 @@
   }
 
   function sanitizePrefs(raw) {
-    var prefs = { filter: 'all', alpha: 0.72, pinned: true };
+    var prefs = { filter: 'all', alpha: 0.72, pinned: true, appearance: 'auto' };
     if (!raw || typeof raw !== 'object') return prefs;
     if (raw.filter === 'active' || raw.filter === 'done' || raw.filter === 'all') prefs.filter = raw.filter;
     if (typeof raw.alpha === 'number' && isFinite(raw.alpha)) prefs.alpha = clamp(raw.alpha, 0, 1);
     if (typeof raw.pinned === 'boolean') prefs.pinned = raw.pinned;
+    if (raw.appearance === 'dark' || raw.appearance === 'light' || raw.appearance === 'auto') prefs.appearance = raw.appearance;
     return prefs;
   }
 
@@ -876,6 +942,7 @@
       state.filter = prefs.filter;
       state.alpha = prefs.alpha;
       state.pinned = prefs.pinned;
+      state.appearance = prefs.appearance;
     }).catch(function (err) {
       console.warn('Todo load failed:', err);
       setStatus('读取失败', 'err');
@@ -908,12 +975,49 @@
     var progress = max > min ? (percent - min) / (max - min) : 0;
     els.panel.style.setProperty('--panel-alpha', String(state.alpha));
     document.body.classList.toggle('glass-clear', state.alpha <= 0.005);
+    // 低不透明度时面板几乎没有底色，文字需要自身对比度保护
+    document.body.classList.toggle('low-alpha', state.alpha < 0.45);
     els.alphaRange.value = String(percent);
     // Fill fraction across the track the thumb actually travels. The track has
     // 7.5px of inset at both ends, so the raw opacity percent would overshoot.
     els.alphaRange.style.setProperty('--p', String(clamp(progress, 0, 1)));
     els.alphaVal.textContent = percent + '%';
     if (persistPref) scheduleSave();
+  }
+
+  // ---------- 外观（独立于应用主题） ----------
+  // 窗口是透明的，实际背景是桌面壁纸；浅色主题 + 深色壁纸时黑字会完全消失，
+  // 所以允许用户固定深/浅外观，直接切换 html[data-vibekit-theme] 复用两套样式。
+  var coreTheme = document.documentElement.getAttribute('data-vibekit-theme') === 'light' ? 'light' : 'dark';
+
+  function forcedAppearance() {
+    return state.appearance === 'light' || state.appearance === 'dark' ? state.appearance : 'auto';
+  }
+
+  function applyPanelRgb(mode) {
+    var html = document.documentElement;
+    if (mode === 'auto') html.style.removeProperty('--panel-rgb');
+    else html.style.setProperty('--panel-rgb', mode === 'dark' ? '20,21,38' : '255,255,255');
+  }
+
+  function applyAppearance(persistPref) {
+    var mode = forcedAppearance();
+    var html = document.documentElement;
+    var target = mode === 'auto' ? coreTheme : mode;
+    if (html.getAttribute('data-vibekit-theme') !== target) {
+      html.setAttribute('data-vibekit-theme', target);
+    }
+    applyPanelRgb(mode);
+    syncAppearanceButtons(mode);
+    if (persistPref) scheduleSave();
+  }
+
+  function syncAppearanceButtons(mode) {
+    if (!els.appearanceSeg) return;
+    var buttons = els.appearanceSeg.querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle('on', buttons[i].getAttribute('data-mode') === mode);
+    }
   }
 
   function toggleOpacityPop(forceOpen) {
@@ -1236,6 +1340,18 @@
     applyAlpha(parseInt(els.alphaRange.value, 10) / 100, true);
   });
 
+  if (els.appearanceSeg) {
+    els.appearanceSeg.addEventListener('click', function (event) {
+      var target = event.target;
+      var btn = target && target.closest ? target.closest('button[data-mode]') : null;
+      if (!btn) return;
+      event.stopPropagation();
+      var mode = btn.getAttribute('data-mode');
+      state.appearance = mode === 'dark' || mode === 'light' ? mode : 'auto';
+      applyAppearance(true);
+    });
+  }
+
   document.addEventListener('click', function () {
     if (els.opacityPop.classList.contains('open')) toggleOpacityPop(false);
   });
@@ -1263,6 +1379,16 @@
 
   if (window.MutationObserver) {
     new MutationObserver(function () {
+      var mode = forcedAppearance();
+      var html = document.documentElement;
+      var cur = html.getAttribute('data-vibekit-theme');
+      if (mode === 'auto') {
+        if (cur === 'light' || cur === 'dark') coreTheme = cur;
+      } else if (cur !== mode) {
+        // 核心按自己的主题重绘了，这里把用户的强制外观写回去
+        html.setAttribute('data-vibekit-theme', mode);
+        applyPanelRgb(mode);
+      }
       requestAnimationFrame(function () { updateSegThumb(false); });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-vibekit-theme', 'style'] });
   }
@@ -1272,11 +1398,13 @@
   els.dateLabel.textContent = todayLabel();
   setInterval(function () { els.dateLabel.textContent = todayLabel(); }, 60 * 1000);
   applyAlpha(state.alpha, false);
+  applyAppearance(false);
   applyPin(false);
   updateSegThumb(false);
 
   load().then(function () {
     applyAlpha(state.alpha, false);
+    applyAppearance(false);
     applyPin(false);
     setFilter(state.filter, false);
     requestAnimationFrame(function () { updateSegThumb(false); });
