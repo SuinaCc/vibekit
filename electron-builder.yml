@@ -6,6 +6,12 @@ directories:
   buildResources: build
   output: dist
 
+# GitHub releases are slow/unreliable from CN networks, and electron-builder
+# downloads its own Electron zip instead of reusing node_modules/electron/dist.
+# Use the npmmirror mirror so the zip and SHASUMS256 validation stay fast.
+electronDownload:
+  mirror: https://npmmirror.com/mirrors/electron/
+
 win:
   target:
     - target: nsis

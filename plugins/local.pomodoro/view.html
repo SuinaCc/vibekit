@@ -204,13 +204,73 @@
   .mini-val { font-size: 8px; color: var(--text-2); }
 
   /* ---------- do not disturb ---------- */
+  .dnd-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.075); }
+  .dnd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .dnd-title { font-size: 13px; font-weight: 600; }
   .dnd-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.055); }
   .dnd-row:first-child { border-top: 0; }
-  .dnd-row input[type="time"] { width: 124px; flex: none; }
+  .dnd-time { flex: none; }
   .dnd-empty { font-size: 11px; color: var(--muted); padding: 4px 0 10px; }
+  .dnd-next-day { font-size: 10px; font-weight: 600; color: var(--accent-light); padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .dnd-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
   .dnd-actions .hint { font-size: 11px; }
   html[data-vibekit-theme="light"] .dnd-row { border-top-color: var(--vibekit-border); }
+  html[data-vibekit-theme="light"] .dnd-section { border-top-color: var(--vibekit-border); }
+
+  /* ---------- macOS-style time field & wheel popover ---------- */
+  .time-field {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 78px; height: 30px; padding: 0 10px;
+    border-radius: 8px; border: 1px solid rgba(255,255,255,.1);
+    background: rgba(255,255,255,.055); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .015em;
+    font-variant-numeric: tabular-nums; cursor: pointer;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+  }
+  .field > .time-field { align-self: flex-start; }
+  .time-field:hover { background: rgba(255,255,255,.09); }
+  .time-field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .time-field[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+  .time-picker {
+    position: fixed; z-index: 320; width: 176px; padding: 8px;
+    border-radius: 14px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(30,31,48,.92);
+    -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+    opacity: 0; transform: translateY(-4px) scale(.98); pointer-events: none;
+    transition: opacity .14s ease, transform .14s ease;
+    user-select: none; -webkit-user-select: none;
+  }
+  .time-picker.open { opacity: 1; transform: none; pointer-events: auto; }
+  .time-picker-cols { display: flex; gap: 4px; }
+  .time-col {
+    position: relative; flex: 1; height: 170px; overflow-y: auto;
+    scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain;
+  }
+  .time-col::-webkit-scrollbar { display: none; }
+  .time-pad { height: 69px; }
+  .time-item {
+    height: 32px; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-2);
+    font-variant-numeric: tabular-nums; cursor: pointer; scroll-snap-align: center;
+    scroll-snap-stop: always; transition: color .12s, background .12s;
+  }
+  /* No hover fill: rows move under a stationary cursor while the wheel spins,
+     and a background that chases the pointer reads as flicker. */
+  .time-item.sel {
+    color: #fff; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .time-picker-fade { position: absolute; left: 8px; right: 8px; height: 34px; pointer-events: none; z-index: 2; }
+  .time-picker-fade.top { top: 8px; background: linear-gradient(to bottom, rgba(30,31,48,.98) 25%, rgba(30,31,48,0)); border-radius: 8px 8px 0 0; }
+  .time-picker-fade.bottom { bottom: 8px; background: linear-gradient(to top, rgba(30,31,48,.98) 25%, rgba(30,31,48,0)); border-radius: 0 0 8px 8px; }
+  html[data-vibekit-theme="light"] .time-field { border-color: var(--vibekit-border); background: rgba(0,0,0,.04); }
+  html[data-vibekit-theme="light"] .time-field:hover { background: rgba(0,0,0,.07); }
+  html[data-vibekit-theme="light"] .time-picker { background: rgba(248,248,252,.94); border-color: rgba(0,0,0,.1); box-shadow: 0 20px 60px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.8); }
+  html[data-vibekit-theme="light"] .time-picker-fade.top { background: linear-gradient(to bottom, rgba(248,248,252,.99) 25%, rgba(248,248,252,0)); }
+  html[data-vibekit-theme="light"] .time-picker-fade.bottom { background: linear-gradient(to top, rgba(248,248,252,.99) 25%, rgba(248,248,252,0)); }
 
   /* ---------- reminder list ---------- */
   .reminder-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.055); }
@@ -412,6 +472,15 @@
         </div>
         <div style="margin-top:14px"><button class="btn btn-primary" id="btnSaveWaterReminder">保存提醒设置</button></div>
         <p class="hint" style="margin-top:10px">建议每 45–90 分钟喝一次水，每天凑满目标。</p>
+        <div class="dnd-section">
+          <div class="dnd-head"><span class="dnd-title">勿扰时段</span><span class="muted" data-dnd-status></span></div>
+          <div class="hint" style="margin-bottom:4px">午休、会议等时段内不弹喝水提醒。</div>
+          <div data-dnd-list></div>
+          <div class="dnd-actions">
+            <button type="button" class="btn small-btn" data-dnd-add>添加时段</button>
+            <span class="hint">可添加多段；22:00–08:00 跨夜也支持；修改后自动保存。</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -442,6 +511,15 @@
         </div>
         <div style="margin-top:14px"><button class="btn btn-primary" id="btnSaveStand">保存提醒设置</button></div>
         <p class="hint" style="margin-top:10px">建议每 45–60 分钟起身活动一次，减少久坐。</p>
+        <div class="dnd-section">
+          <div class="dnd-head"><span class="dnd-title">勿扰时段</span><span class="muted" data-dnd-status></span></div>
+          <div class="hint" style="margin-bottom:4px">午休、会议等时段内不弹站立提醒。</div>
+          <div data-dnd-list></div>
+          <div class="dnd-actions">
+            <button type="button" class="btn small-btn" data-dnd-add>添加时段</button>
+            <span class="hint">可添加多段；22:00–08:00 跨夜也支持；修改后自动保存。</span>
+          </div>
+        </div>
         <div class="card-head" style="margin-top:18px;margin-bottom:6px"><h2>近 7 天起身</h2></div>
         <div class="mini-chart" id="standTrend"></div>
       </div>
@@ -456,11 +534,11 @@
           <h2>勿扰时段</h2>
           <div class="hint" style="margin-top:4px">午休、会议等时段内不弹喝水、站立、自定义提醒，也不显示计时结束提醒。</div>
         </div>
-        <span class="muted" id="dndStatus"></span>
+        <span class="muted" data-dnd-status></span>
       </div>
-      <div id="dndList"></div>
+      <div data-dnd-list></div>
       <div class="dnd-actions">
-        <button class="btn small-btn" id="btnAddDnd">添加时段</button>
+        <button type="button" class="btn small-btn" data-dnd-add>添加时段</button>
         <span class="hint">可添加多段；22:00–08:00 这类跨夜时段也支持，修改后自动保存。</span>
       </div>
     </div>
@@ -825,16 +903,6 @@
       width = Math.max(0, Math.min(100, ((Date.now() + offset) - last) / (next - last) * 100));
     }
     $('standBar').style.width = width.toFixed(1) + '%';
-
-    var dndStatus = $('dndStatus');
-    if (dndStatus) {
-      var periods = S.settings.dndPeriods || [];
-      var dndEnd = currentDndEnd();
-      dndStatus.textContent = dndEnd
-        ? '勿扰中 · ' + fmtClock(dndEnd) + ' 结束'
-        : (periods.length ? '共 ' + periods.length + ' 段' : '未设置');
-      dndStatus.style.color = dndEnd ? 'var(--warning)' : '';
-    }
   }
 
   function renderWater() {
@@ -882,53 +950,331 @@
 
   function renderDnd() {
     var periods = (S && S.settings.dndPeriods) || [];
-    var list = $('dndList');
-    if (!periods.length) {
-      list.innerHTML = '<div class="dnd-empty">还没有勿扰时段。点“添加时段”后立即生效。</div>';
-      return;
-    }
-    var html = '';
-    periods.forEach(function (period, index) {
-      html += '<div class="dnd-row" data-dnd-index="' + index + '">'
-        + '<input type="time" class="dnd-start" value="' + esc(period.start) + '" aria-label="勿扰开始时间">'
-        + '<span class="muted">至</span>'
-        + '<input type="time" class="dnd-end" value="' + esc(period.end) + '" aria-label="勿扰结束时间">'
-        + '<span style="flex:1"></span>'
-        + '<button class="icon-btn danger" data-dnd-remove="' + index + '" title="删除时段"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>'
-        + '</div>';
+    var dndEnd = currentDndEnd();
+    var endDate = dndEnd != null ? new Date(dndEnd) : null;
+    var nowDate = new Date(Date.now() + offset);
+    var endNextDay = !!(endDate && endDate.getDate() !== nowDate.getDate());
+    var statusText = dndEnd
+      ? '勿扰中 · ' + fmtClock(dndEnd) + (endNextDay ? '（+1）' : '') + ' 结束'
+      : (periods.length ? '共 ' + periods.length + ' 段' : '未设置');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dnd-status]'), function (node) {
+      node.textContent = statusText;
+      node.style.color = dndEnd ? 'var(--warning)' : '';
     });
-    list.innerHTML = html;
-    Array.prototype.forEach.call(list.querySelectorAll('.dnd-row'), function (row) {
-      Array.prototype.forEach.call(row.querySelectorAll('input[type="time"]'), function (input) {
-        input.addEventListener('change', function () { persistDnd(collectDnd()); });
+
+    var removeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dnd-list]'), function (list) {
+      if (!periods.length) {
+        list.innerHTML = '<div class="dnd-empty">还没有勿扰时段。点“添加时段”后立即生效。</div>';
+        return;
+      }
+      list.innerHTML = periods.map(function (period, index) {
+        var startMin = clockMinutes(period.start);
+        var endMin = clockMinutes(period.end);
+        var crossDay = startMin != null && endMin != null && endMin < startMin;
+        return '<div class="dnd-row" data-dnd-index="' + index + '">'
+          + '<button type="button" class="time-field dnd-time dnd-start" data-dnd-time="start" data-dnd-index="' + index + '" data-value="' + esc(period.start) + '" aria-haspopup="dialog" aria-expanded="false" aria-label="勿扰开始时间">' + esc(period.start) + '</button>'
+          + '<span class="muted">至</span>'
+          + '<button type="button" class="time-field dnd-time dnd-end" data-dnd-time="end" data-dnd-index="' + index + '" data-value="' + esc(period.end) + '" aria-haspopup="dialog" aria-expanded="false" aria-label="勿扰结束时间">' + esc(period.end) + '</button>'
+          + (crossDay ? '<span class="dnd-next-day" title="次日">+1</span>' : '')
+          + '<span style="flex:1"></span>'
+          + '<button type="button" class="icon-btn danger" data-dnd-remove="' + index + '" title="删除时段">' + removeIcon + '</button>'
+          + '</div>';
+      }).join('');
+      Array.prototype.forEach.call(list.querySelectorAll('.dnd-time'), function (button) {
+        button.addEventListener('click', function () { openTimePicker(button); });
       });
-    });
-    Array.prototype.forEach.call(list.querySelectorAll('[data-dnd-remove]'), function (button) {
-      button.addEventListener('click', function () {
-        var periodsNow = collectDnd();
-        periodsNow.splice(Number(button.getAttribute('data-dnd-remove')), 1);
-        persistDnd(periodsNow);
+      Array.prototype.forEach.call(list.querySelectorAll('[data-dnd-remove]'), function (button) {
+        button.addEventListener('click', function () {
+          var periodsNow = collectDnd(list);
+          periodsNow.splice(Number(button.getAttribute('data-dnd-remove')), 1);
+          persistDnd(periodsNow);
+        });
       });
     });
   }
 
-  function collectDnd() {
-    var rows = $('dndList').querySelectorAll('.dnd-row');
+  function collectDnd(list) {
+    if (!list) list = document.querySelector('[data-dnd-list]');
+    if (!list) return [];
+    var rows = list.querySelectorAll('.dnd-row');
     var out = [];
     Array.prototype.forEach.call(rows, function (row) {
-      var start = row.querySelector('.dnd-start').value;
-      var end = row.querySelector('.dnd-end').value;
+      var startNode = row.querySelector('.dnd-start');
+      var endNode = row.querySelector('.dnd-end');
+      var start = startNode && startNode.getAttribute('data-value');
+      var end = endNode && endNode.getAttribute('data-value');
       if (start && end) out.push({ start: start, end: end });
     });
     return out;
   }
 
+  // ---------- macOS-style time picker ----------
+
+  var timePicker = null;
+
+  function buildTimePicker() {
+    var pop = document.createElement('div');
+    pop.className = 'time-picker';
+    pop.setAttribute('role', 'dialog');
+    pop.innerHTML =
+      '<div class="time-picker-cols">'
+      + '<div class="time-col" data-col="hour"></div>'
+      + '<div class="time-col" data-col="minute"></div>'
+      + '</div>'
+      + '<div class="time-picker-fade top"></div><div class="time-picker-fade bottom"></div>';
+    var hourCol = pop.querySelector('[data-col="hour"]');
+    var minuteCol = pop.querySelector('[data-col="minute"]');
+    function fill(col, count) {
+      var html = '<div class="time-pad"></div>';
+      for (var i = 0; i < count; i += 1) {
+        html += '<div class="time-item" data-index="' + i + '">' + pad2(i) + '</div>';
+      }
+      html += '<div class="time-pad"></div>';
+      col.innerHTML = html;
+    }
+    fill(hourCol, 24);
+    fill(minuteCol, 60);
+    timePicker = {
+      el: pop, hourCol: hourCol, minuteCol: minuteCol,
+      anchor: null, hour: 0, minute: 0, applied: '', timer: 0, open: false,
+      hourTarget: 0, minuteTarget: 0, hourAcc: 0, minuteAcc: 0,
+    };
+    function onScroll(col, isHour) {
+      if (!timePicker || !timePicker.open) return;
+      var index = Math.round(col.scrollTop / 32);
+      index = Math.max(0, Math.min(isHour ? 23 : 59, index));
+      if (isHour) timePicker.hour = index; else timePicker.minute = index;
+      markTimeSelected(col, index);
+      clearTimeout(timePicker.timer);
+      timePicker.timer = setTimeout(commitTimePick, 120);
+    }
+    function onWheel(col, isHour, e) {
+      if (!timePicker || !timePicker.open) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var targetKey = isHour ? 'hourTarget' : 'minuteTarget';
+      var accKey = isHour ? 'hourAcc' : 'minuteAcc';
+      timePicker[accKey] += e.deltaY;
+      var step = Math.trunc(timePicker[accKey] / 100);
+      if (!step) return;
+      timePicker[accKey] -= step * 100;
+      var index = Math.max(0, Math.min(isHour ? 23 : 59, timePicker[targetKey] + step));
+      timePicker[targetKey] = index;
+      if (isHour) timePicker.hour = index; else timePicker.minute = index;
+      markTimeSelected(col, index);
+      scrollTimeColumn(col, index);
+    }
+    hourCol.addEventListener('scroll', function () { onScroll(hourCol, true); });
+    minuteCol.addEventListener('scroll', function () { onScroll(minuteCol, false); });
+    hourCol.addEventListener('wheel', function (e) { onWheel(hourCol, true, e); }, { passive: false });
+    minuteCol.addEventListener('wheel', function (e) { onWheel(minuteCol, false, e); }, { passive: false });
+    [hourCol, minuteCol].forEach(function (col) {
+      col.addEventListener('click', function (e) {
+        var item = e.target.closest('.time-item');
+        if (!item) return;
+        var index = Number(item.getAttribute('data-index'));
+        if (col === hourCol) {
+          timePicker.hour = index;
+          timePicker.hourTarget = index;
+          timePicker.hourAcc = 0;
+        } else {
+          timePicker.minute = index;
+          timePicker.minuteTarget = index;
+          timePicker.minuteAcc = 0;
+        }
+        markTimeSelected(col, index);
+        scrollTimeColumn(col, index);
+        clearTimeout(timePicker.timer);
+        commitTimePick();
+      });
+    });
+    document.body.appendChild(pop);
+  }
+
+  function markTimeSelected(col, index) {
+    Array.prototype.forEach.call(col.querySelectorAll('.time-item'), function (item, i) {
+      item.classList.toggle('sel', i === index);
+    });
+  }
+
+  function stopTimeScroll(col) {
+    if (!col) return;
+    if (col._lvbAnim) {
+      cancelAnimationFrame(col._lvbAnim);
+      col._lvbAnim = 0;
+    }
+    col.style.scrollSnapType = '';
+  }
+
+  // Native smooth scrolling covers 32px almost instantly, which reads as a
+  // jump. Ease the column over ~170ms so each wheel tick feels weighted.
+  function scrollTimeColumn(col, index) {
+    var target = index * 32;
+    if (col._lvbAnim) cancelAnimationFrame(col._lvbAnim);
+    var start = col.scrollTop;
+    var delta = target - start;
+    if (Math.abs(delta) < 0.5) {
+      col.scrollTop = target;
+      return;
+    }
+    var duration = Math.min(320, 150 + Math.abs(delta) * 0.9);
+    var startedAt = 0;
+    // Mandatory snapping would yank every intermediate frame onto a row and
+    // turn the tween into a jump. Re-enable it once the column lands.
+    col.style.scrollSnapType = 'none';
+    function frame(now) {
+      if (!startedAt) startedAt = now;
+      var t = Math.min(1, (now - startedAt) / duration);
+      var eased = 1 - Math.pow(1 - t, 3);
+      col.scrollTop = start + delta * eased;
+      if (t < 1) {
+        col._lvbAnim = requestAnimationFrame(frame);
+      } else {
+        col._lvbAnim = 0;
+        col.scrollTop = target;
+        col.style.scrollSnapType = '';
+      }
+    }
+    col._lvbAnim = requestAnimationFrame(frame);
+  }
+
+  function timePickValue() {
+    return pad2(timePicker.hour) + ':' + pad2(timePicker.minute);
+  }
+
+  function commitTimePick() {
+    if (!timePicker || !timePicker.open || !timePicker.anchor) return;
+    var value = timePickValue();
+    if (value === timePicker.applied) return;
+    timePicker.applied = value;
+    applyTimeValue(timePicker.anchor, value);
+  }
+
+  function applyTimeValue(button, value) {
+    button.setAttribute('data-value', value);
+    button.textContent = value;
+    var kind = button.getAttribute('data-dnd-time');
+    if (!kind) return;
+    var index = Number(button.getAttribute('data-dnd-index'));
+    var periods = ((S && S.settings.dndPeriods) || []).map(function (p) {
+      return { start: p.start, end: p.end };
+    });
+    if (!periods[index]) return;
+    periods[index][kind] = value;
+    // Update the local snapshot first so a click on "添加时段" right after
+    // closing the picker builds on the value the user just picked.
+    if (S && S.settings) S.settings.dndPeriods = periods;
+    persistDnd(periods);
+  }
+
+  function positionTimePicker(anchor) {
+    var rect = anchor.getBoundingClientRect();
+    var width = 176;
+    var height = 186;
+    var left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+    var top = rect.bottom + 6;
+    if (top + height > window.innerHeight - 8) top = rect.top - height - 6;
+    if (top < 8) top = 8;
+    timePicker.el.style.left = left + 'px';
+    timePicker.el.style.top = top + 'px';
+  }
+
+  function onTimePickerOutside(e) {
+    if (!timePicker || !timePicker.open) return;
+    if (timePicker.el.contains(e.target)) return;
+    if (timePicker.anchor && timePicker.anchor.contains(e.target)) return;
+    closeTimePicker();
+  }
+
+  function onTimePickerKey(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeTimePicker();
+    }
+  }
+
+  function closeTimePicker() {
+    if (!timePicker || !timePicker.open) return;
+    clearTimeout(timePicker.timer);
+    commitTimePick();
+    timePicker.open = false;
+    timePicker.el.classList.remove('open');
+    if (timePicker.anchor) timePicker.anchor.setAttribute('aria-expanded', 'false');
+    timePicker.anchor = null;
+    document.removeEventListener('pointerdown', onTimePickerOutside, true);
+    document.removeEventListener('keydown', onTimePickerKey, true);
+    window.removeEventListener('resize', closeTimePicker);
+  }
+
+  function openTimePicker(anchor) {
+    // Hidden tab sections report a zero rect; anchoring there would park the
+    // popover in the top-left corner.
+    var anchorRect = anchor.getBoundingClientRect();
+    if (!anchorRect.width && !anchorRect.height) return;
+    if (!timePicker) buildTimePicker();
+    if (timePicker.open && timePicker.anchor === anchor) { closeTimePicker(); return; }
+    closeTimePicker();
+    var value = anchor.getAttribute('data-value');
+    var parsed = clockMinutes(value) != null ? value : '09:00';
+    timePicker.hour = Number(parsed.slice(0, 2));
+    timePicker.minute = Number(parsed.slice(3, 5));
+    timePicker.hourTarget = timePicker.hour;
+    timePicker.minuteTarget = timePicker.minute;
+    timePicker.hourAcc = 0;
+    timePicker.minuteAcc = 0;
+    timePicker.anchor = anchor;
+    timePicker.applied = parsed;
+    timePicker.open = true;
+    timePicker.el.classList.add('open');
+    anchor.setAttribute('aria-expanded', 'true');
+    anchor.setAttribute('aria-haspopup', 'dialog');
+    stopTimeScroll(timePicker.hourCol);
+    stopTimeScroll(timePicker.minuteCol);
+    markTimeSelected(timePicker.hourCol, timePicker.hour);
+    markTimeSelected(timePicker.minuteCol, timePicker.minute);
+    // Programmatic scroll also fires 'scroll'; the applied guard keeps it from
+    // writing a redundant value back to the server.
+    timePicker.hourCol.scrollTop = timePicker.hour * 32;
+    timePicker.minuteCol.scrollTop = timePicker.minute * 32;
+    positionTimePicker(anchor);
+    document.addEventListener('pointerdown', onTimePickerOutside, true);
+    document.addEventListener('keydown', onTimePickerKey, true);
+    window.addEventListener('resize', closeTimePicker);
+  }
+
+  // Fresh rows must not duplicate an existing window: the backend dedupes them,
+  // which made clicking "添加时段" repeatedly look like it only supports one.
+  function nextDndPeriod(periods) {
+    var presets = [
+      ['12:00', '13:30'], ['14:00', '15:00'], ['18:00', '19:00'],
+      ['10:00', '10:30'], ['20:00', '21:00'], ['08:00', '09:00'],
+    ];
+    for (var i = 0; i < presets.length; i += 1) {
+      var taken = periods.some(function (p) { return p.start === presets[i][0] && p.end === presets[i][1]; });
+      if (!taken) return { start: presets[i][0], end: presets[i][1] };
+    }
+    var last = periods[periods.length - 1];
+    var startMin = last ? clockMinutes(last.end) : 12 * 60;
+    if (startMin == null) startMin = 12 * 60;
+    var endMin = (startMin + 60) % (24 * 60);
+    if (endMin === startMin) endMin = (startMin + 30) % (24 * 60);
+    return { start: pad2(Math.floor(startMin / 60)) + ':00', end: pad2(Math.floor(endMin / 60)) + ':00' };
+  }
+
   async function persistDnd(periods) {
+    var seen = {};
     for (var i = 0; i < periods.length; i += 1) {
       if (periods[i].start === periods[i].end) {
         toast('开始和结束时间不能相同');
         return;
       }
+      var key = periods[i].start + '-' + periods[i].end;
+      if (seen[key]) {
+        toast('该时段已存在');
+        return;
+      }
+      seen[key] = true;
     }
     try {
       hydrate(await vibekit.pomodoro.setSettings({ dndPeriods: periods }), false);
@@ -1142,6 +1488,7 @@
   // ---------- modal ----------
 
   function closeModal() {
+    closeTimePicker();
     var modal = $('modal');
     modal.style.display = 'none';
     modal.innerHTML = '';
@@ -1263,7 +1610,9 @@
       + '<label class="field modal-field"><span>间隔（分钟）</span><input type="number" id="mInterval" min="5" max="720" value="' + esc(r.intervalMinutes || 30) + '"></label>'
       + '<div class="field modal-field"><span>活跃时段</span><div style="display:flex;align-items:center;gap:6px"><select id="mStartHour" style="flex:1"></select><span class="muted">至</span><select id="mEndHour" style="flex:1"></select></div></div>'
       + '</div>'
-      + '<div id="mDailyRow"><label class="field modal-field"><span>提醒时间</span><input type="time" id="mTime" value="' + esc(r.time || '10:00') + '"></label></div>'
+      + '<div id="mDailyRow"><div class="field modal-field"><span>提醒时间</span>'
+      + '<button type="button" class="time-field" id="mTime" data-value="' + esc(r.time || '10:00') + '" aria-haspopup="dialog" aria-expanded="false">' + esc(r.time || '10:00') + '</button>'
+      + '</div></div>'
       + '<div class="switch-row" style="margin-top:6px"><span>启用</span><label class="switch"><input type="checkbox" id="mEnabled"' + (r.enabled ? ' checked' : '') + '><i></i></label></div>'
       + '<div class="modal-actions"><button class="btn" id="mCancel">取消</button><button class="btn btn-primary" id="mSave">保存</button></div>'
     );
@@ -1291,6 +1640,7 @@
 
     $('mClose').addEventListener('click', closeModal);
     $('mCancel').addEventListener('click', closeModal);
+    $('mTime').addEventListener('click', function () { openTimePicker($('mTime')); });
     $('mSave').addEventListener('click', async function () {
       var label = $('mLabel').value.trim();
       if (!label) { toast('请填写提醒名称'); return; }
@@ -1301,7 +1651,7 @@
         enabled: $('mEnabled').checked,
         type: modalType,
         intervalMinutes: modalType === 'interval' ? Number($('mInterval').value) : null,
-        time: modalType === 'daily' ? $('mTime').value : null,
+        time: modalType === 'daily' ? $('mTime').getAttribute('data-value') : null,
         activeHours: { start: Number($('mStartHour').value), end: Number($('mEndHour').value) },
       };
       try {
@@ -1487,6 +1837,7 @@
   // ---------- tabs & init ----------
 
   function switchTab(name) {
+    closeTimePicker();
     activeTab = name;
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (node) {
       node.classList.toggle('active', node.getAttribute('data-tab') === name);
@@ -1563,10 +1914,12 @@
 
     $('btnStand').addEventListener('click', logStand);
     $('btnSaveStand').addEventListener('click', saveStandReminder);
-    $('btnAddDnd').addEventListener('click', function () {
-      var periods = collectDnd();
-      periods.push({ start: '12:00', end: '13:30' });
-      persistDnd(periods);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dnd-add]'), function (button) {
+      button.addEventListener('click', function () {
+        var periods = ((S && S.settings.dndPeriods) || []).slice();
+        periods.push(nextDndPeriod(periods));
+        persistDnd(periods);
+      });
     });
     $('btnAddReminder').addEventListener('click', function () { openReminderModal(null); });
     $('btnRefreshReport').addEventListener('click', function () { loadReport(); });
