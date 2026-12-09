@@ -1,6 +1,6 @@
 {
   "name": "vibekit",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "VibeKit - 本地离线插件化效率工具箱",
   "main": "./out/main/index.js",
   "private": true,

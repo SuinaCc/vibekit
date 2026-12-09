@@ -4,8 +4,26 @@ export interface LanConfig {
   deviceName: string;
   discoveryPort: number;
   transferPort: number;
+  /** HTTP port for the phone page (QR code). */
+  webPort: number;
   downloadDir: string | null;
   trustedDevices: string[];
+}
+
+export interface LanPhoneFile {
+  name: string;
+  size: number;
+}
+
+export interface LanPhoneInfo {
+  /** Page URL including the one-time token, null when the server is not running. */
+  url: string | null;
+  qrDataUrl: string | null;
+  /** e.g. "WLAN · 192.168.1.8" for display under the QR code. */
+  networkName?: string;
+  /** Files the desktop has selected for the phone to download. */
+  files: LanPhoneFile[];
+  error?: string;
 }
 
 export interface LanDevice {

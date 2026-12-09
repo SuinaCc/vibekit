@@ -31,6 +31,7 @@ export interface AppConfig {
     deviceName: string;
     discoveryPort: number;
     transferPort: number;
+    webPort: number;
     downloadDir: string | null;
     trustedDevices: string[];
   };

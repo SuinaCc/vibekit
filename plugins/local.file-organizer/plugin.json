@@ -1,0 +1,14 @@
+{
+  "id": "local.file-organizer",
+  "name": "文件整理助手",
+  "desc": "监视多个文件夹，按规则自动分类、重命名、归档，并生成目录看板",
+  "version": "1.0.0",
+  "author": "VibeKit",
+  "icon": "assets/icon.svg",
+  "keywords": ["文件整理", "自动分类", "文件夹监视", "归档", "重命名", "目录看板", "organizer", "watch", "sort"],
+  "category": "system",
+  "permissions": ["file-read", "file-write"],
+  "windowWidth": 1160,
+  "windowHeight": 820,
+  "hideCloseButton": true
+}

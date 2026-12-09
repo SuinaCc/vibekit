@@ -30,8 +30,14 @@ export const IPC = {
   SYSTEM_CLIPBOARD_CLEAR: 'system:clipboard:clear',
   SYSTEM_NOTIFY: 'system:notify',
   SYSTEM_FILE_SELECT: 'system:file:select',
+  SYSTEM_FILE_SELECT_FOLDERS: 'system:file:select-folders',
   SYSTEM_FILE_READ: 'system:file:read',
   SYSTEM_FILE_WRITE: 'system:file:write',
+  SYSTEM_FILE_MKDIRS: 'system:file:mkdirs',
+  SYSTEM_FILE_LIST: 'system:file:list',
+  SYSTEM_FILE_TREE: 'system:file:tree',
+  SYSTEM_FILE_MOVE: 'system:file:move',
+  SYSTEM_FILE_RENAME: 'system:file:rename',
   SYSTEM_HOTKEY_GET: 'system:hotkey:get',
   SYSTEM_HOTKEY_SET: 'system:hotkey:set',
   SYSTEM_OPEN_EXTERNAL: 'system:open:external',
@@ -45,6 +51,9 @@ export const IPC = {
   LAN_PICK_PATHS: 'lan:pick-paths',
   LAN_SEND: 'lan:send',
   LAN_CANCEL: 'lan:cancel',
+  LAN_GET_PHONE_INFO: 'lan:get-phone-info',
+  LAN_SHARE_PHONE_FILES: 'lan:share-phone-files',
+  LAN_CLEAR_PHONE_FILES: 'lan:clear-phone-files',
 
   // AI web quick-open
   AIWEB_GET_SITES: 'aiweb:get-sites',
@@ -60,6 +69,7 @@ export const IPC = {
   POMODORO_TIMER_ACTION: 'pomodoro:timer-action',
   POMODORO_LOG_WATER: 'pomodoro:log-water',
   POMODORO_UNDO_WATER: 'pomodoro:undo-water',
+  POMODORO_UNDO_LAST_WATER: 'pomodoro:undo-last-water',
   POMODORO_LOG_STAND: 'pomodoro:log-stand',
   POMODORO_CUSTOM_SAVE: 'pomodoro:custom-save',
   POMODORO_CUSTOM_DELETE: 'pomodoro:custom-delete',
@@ -125,6 +135,13 @@ export const IPC = {
   INVOICE_INDEX_SCAN: 'invoice:index:scan',
   INVOICE_INDEX_STATUS: 'invoice:index:status',
   INVOICE_INDEX_CLEAR: 'invoice:index:clear',
+
+  // Folder organizer
+  ORGANIZER_GET_STATE: 'organizer:get-state',
+  ORGANIZER_SET_SETTINGS: 'organizer:set-settings',
+  ORGANIZER_PREVIEW: 'organizer:preview',
+  ORGANIZER_RUN: 'organizer:run',
+  ORGANIZER_REFRESH: 'organizer:refresh',
 
   // Update channels
   UPDATE_GET_STATE: 'update:get-state',

@@ -41,6 +41,25 @@
   .bar > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #a855f7); border-radius: 999px; transition: width 0.15s; }
   .error { color: #fca5a5; font-size: 10px; margin-top: 4px; }
   .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(10px); background: rgba(20,20,35,0.95); border: 1px solid rgba(255,255,255,0.12); color: #eee; padding: 8px 14px; border-radius: 8px; font-size: 12px; opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 100; }
+  .phone-grid { display: flex; align-items: flex-start; gap: 16px; }
+  .qr-box {
+    width: 164px; height: 164px; flex-shrink: 0; padding: 8px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; color: #4b4b60; font-size: 11px; line-height: 1.5; text-align: center;
+  }
+  .qr-box img { width: 100%; height: 100%; display: block; }
+  .qr-box.empty { background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.12); padding: 18px; color: #77778d; }
+  .phone-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .phone-url { font-size: 11px; color: #9b9bb4; word-break: break-all; user-select: text; -webkit-user-select: text; }
+  .phone-files { display: flex; flex-direction: column; gap: 4px; max-height: 116px; overflow-y: auto; }
+  .phone-file {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.03);
+    font-size: 11px; color: #c8c8da;
+  }
+  .phone-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .phone-file-size { flex-shrink: 0; color: #85859d; }
+  .phone-empty { font-size: 11px; color: #77778d; padding: 2px 0; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
@@ -68,7 +87,7 @@
       <span class="muted" id="trustedCount"></span>
       <button id="clearTrusted" class="danger">清除信任</button>
     </div>
-    <p class="hint">首次启用 Windows 会弹出防火墙提示，请允许“专用网络”。接收方需要确认，信任设备后会自动接收。</p>
+    <p class="hint">首次启用 Windows 会弹出防火墙提示，请允许“专用网络”（设备发现、传输和手机页面各使用一个端口）。接收方需要确认，信任设备后会自动接收。</p>
   </div>
 
   <div class="card">
@@ -77,6 +96,23 @@
       <button id="refresh">刷新</button>
     </div>
     <div id="devices" class="devices"></div>
+  </div>
+
+  <div class="card">
+    <h2>手机互传</h2>
+    <div class="phone-grid">
+      <div class="qr-box empty" id="phoneQrBox"><span>启用后显示二维码</span></div>
+      <div class="phone-main">
+        <div class="phone-url" id="phoneUrl"></div>
+        <div class="row" style="margin: 0;">
+          <button id="pickPhoneFiles">选择文件发到手机</button>
+          <button id="pickPhoneFolders">选择文件夹</button>
+          <button id="clearPhoneFiles" class="danger" disabled>清空</button>
+        </div>
+        <div class="phone-files" id="phoneFiles"></div>
+        <p class="hint" style="margin: 0;">手机扫码后可直接下载选中的文件，也能把手机里的文件上传到电脑。仅限同一局域网，链接带随机令牌。</p>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -111,7 +147,10 @@ var devices = [];
 var selectedDevice = null;
 var selectedPaths = [];
 var transfers = {};
-var history = [];
+// Do not name this `history`: window.history is read-only, so the variable
+// silently stays the browser History object and addHistory() throws.
+var transferHistory = [];
+var phoneInfo = null;
 
 var $ = function (id) { return document.getElementById(id); };
 function toast(message) {
@@ -141,6 +180,46 @@ function renderConfig() {
   $('toggle').textContent = config.enabled ? '停用' : '启用';
   $('status').textContent = config.enabled ? '已启用 · ' + config.deviceName : '未启用';
   $('status').className = 'status' + (config.enabled ? ' on' : '');
+}
+
+function renderPhone() {
+  var box = $('phoneQrBox');
+  var info = phoneInfo || {};
+  if (info.qrDataUrl) {
+    box.className = 'qr-box';
+    box.innerHTML = '';
+    var img = document.createElement('img');
+    img.src = info.qrDataUrl;
+    img.alt = '手机扫码打开互传页面';
+    box.appendChild(img);
+  } else {
+    box.className = 'qr-box empty';
+    box.innerHTML = '<span>' + escapeHtml(info.error || '启用后显示二维码') + '</span>';
+  }
+
+  $('phoneUrl').textContent = info.url
+    ? (info.networkName ? info.networkName + ' · ' : '') + info.url
+    : (info.error || '');
+
+  var files = info.files || [];
+  $('clearPhoneFiles').disabled = files.length === 0;
+  if (!files.length) {
+    $('phoneFiles').innerHTML = '<div class="phone-empty">还没有选择要发到手机的文件</div>';
+  } else {
+    $('phoneFiles').innerHTML = files.map(function (file) {
+      return '<div class="phone-file"><span class="phone-file-name">' + escapeHtml(file.name) + '</span>'
+        + '<span class="phone-file-size">' + fmtBytes(file.size) + '</span></div>';
+    }).join('');
+  }
+}
+
+async function refreshPhone() {
+  try {
+    phoneInfo = await vibekit.lan.getPhoneInfo();
+  } catch (e) {
+    phoneInfo = { error: e.message };
+  }
+  renderPhone();
 }
 
 function renderDevices() {
@@ -202,18 +281,18 @@ function renderProgress() {
 }
 
 function renderHistory() {
-  if (!history.length) { $('history').innerHTML = '<div class="empty">暂无历史</div>'; return; }
-  $('history').innerHTML = history.slice(0, 12).map(function (h) {
+  if (!transferHistory.length) { $('history').innerHTML = '<div class="empty">暂无历史</div>'; return; }
+  $('history').innerHTML = transferHistory.slice(0, 12).map(function (h) {
     return '<div class="progress-item"><div class="progress-head"><span>' + (h.direction === 'send' ? '发送 → ' : '接收 ← ') + escapeHtml(h.deviceName || '') + ' · ' + (h.filesTotal || 0) + ' 个文件</span><span>' + (h.state === 'done' ? '完成' : h.state === 'error' ? '失败' : '已取消') + '</span></div><div class="meta muted">' + new Date(h.time).toLocaleString() + ' · ' + fmtBytes(h.bytes || 0) + '</div>' + (h.error ? '<div class="error">' + escapeHtml(h.error) + '</div>' : '') + '</div>';
   }).join('');
 }
 
 function addHistory(progress) {
-  if (history.some(function (h) { return h.transferId === progress.transferId && h.time === progress.updatedAt; })) return;
+  if (transferHistory.some(function (h) { return h.transferId === progress.transferId && h.time === progress.updatedAt; })) return;
   progress.updatedAt = Date.now();
-  history.unshift({ transferId: progress.transferId, time: progress.updatedAt, direction: progress.direction, deviceName: progress.deviceName, filesTotal: progress.filesTotal, bytes: progress.bytes, state: progress.state, error: progress.error });
-  history = history.slice(0, 50);
-  vibekit.storage.set('history', history).catch(function () {});
+  transferHistory.unshift({ transferId: progress.transferId, time: progress.updatedAt, direction: progress.direction, deviceName: progress.deviceName, filesTotal: progress.filesTotal, bytes: progress.bytes, state: progress.state, error: progress.error });
+  transferHistory = transferHistory.slice(0, 50);
+  vibekit.storage.set('history', transferHistory).catch(function () {});
   renderHistory();
 }
 
@@ -238,34 +317,42 @@ async function load() {
       try { config = await vibekit.lan.enable(); renderConfig(); } catch (e) { toast('启动失败: ' + e.message); }
     }
     await refreshDevices();
-    try { var saved = await vibekit.storage.get('history'); if (Array.isArray(saved)) history = saved; } catch (e) {}
+    await refreshPhone();
+    try { var saved = await vibekit.storage.get('history'); if (Array.isArray(saved)) transferHistory = saved; } catch (e) {}
     renderHistory();
   } catch (e) {
     toast('局域网插件不可用: ' + e.message);
   }
 }
 
-vibekit.events.onDevices(function (list) { devices = list || []; renderDevices(); });
-vibekit.events.onProgress(function (progress) {
+// Use the namespaced form: the flat onProgress alias is already taken by the
+// invoice plugin, so subscribing to vibekit.events.onProgress would silently
+// listen to invoice progress instead of LAN transfers.
+vibekit.events.lan.onDevices(function (list) { devices = list || []; renderDevices(); });
+vibekit.events.lan.onProgress(function (progress) {
   if (!progress) return;
   progress.updatedAt = Date.now();
   transfers[progress.transferId] = progress;
   renderProgress();
 });
-vibekit.events.onComplete(function (progress) {
+vibekit.events.lan.onComplete(function (progress) {
   if (!progress) return;
   addHistory(progress);
 });
-vibekit.events.onIncoming(function (incoming) {
+vibekit.events.lan.onIncoming(function (incoming) {
   if (incoming) toast((incoming.deviceName || '设备') + ' 想发送 ' + (incoming.filesTotal || 0) + ' 个文件');
 });
-vibekit.events.onError(function (progress) {
+vibekit.events.lan.onError(function (progress) {
   if (progress && progress.error) toast(progress.error);
 });
 
 $('saveName').addEventListener('click', async function () {
-  try { config = await vibekit.lan.setConfig({ deviceName: $('deviceName').value.trim() }); renderConfig(); toast('设备名已保存'); }
-  catch (e) { toast('保存失败: ' + e.message); }
+  try {
+    config = await vibekit.lan.setConfig({ deviceName: $('deviceName').value.trim() });
+    renderConfig();
+    await refreshPhone();
+    toast('设备名已保存');
+  } catch (e) { toast('保存失败: ' + e.message); }
 });
 $('pickDir').addEventListener('click', async function () {
   try {
@@ -283,16 +370,38 @@ $('toggle').addEventListener('click', async function () {
       await vibekit.lan.disable();
       config.enabled = false;
       renderConfig();
+      await refreshPhone();
       toast('已停用局域网传输');
     } else {
       config = await vibekit.lan.enable();
       renderConfig();
       await refreshDevices();
+      await refreshPhone();
       toast('已启用，等待设备发现');
     }
   } catch (e) { toast('操作失败: ' + e.message); }
 });
 $('refresh').addEventListener('click', refreshDevices);
+
+async function shareToPhone(mode) {
+  try {
+    var paths = await vibekit.lan.pickPaths(mode);
+    if (!paths.length) return;
+    phoneInfo = await vibekit.lan.sharePhoneFiles(paths.map(function (p) { return p.path; }));
+    renderPhone();
+    toast('已加入手机下载列表');
+  } catch (e) { toast('添加失败: ' + e.message); }
+}
+$('pickPhoneFiles').addEventListener('click', function () { void shareToPhone('files'); });
+$('pickPhoneFolders').addEventListener('click', function () { void shareToPhone('folders'); });
+$('clearPhoneFiles').addEventListener('click', async function () {
+  try {
+    phoneInfo = await vibekit.lan.clearPhoneFiles();
+    renderPhone();
+    toast('已清空手机下载列表');
+  } catch (e) { toast('清空失败: ' + e.message); }
+});
+
 $('pickFiles').addEventListener('click', async function () {
   try {
     var paths = await vibekit.lan.pickPaths('files');
@@ -318,7 +427,7 @@ $('send').addEventListener('click', async function () {
   } catch (e) { toast('发送失败: ' + e.message); }
 });
 $('clearHistory').addEventListener('click', function () {
-  history = [];
+  transferHistory = [];
   vibekit.storage.set('history', []).catch(function () {});
   renderHistory();
 });

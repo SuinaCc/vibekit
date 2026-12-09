@@ -12,6 +12,58 @@ export interface ActiveHours {
   end: number;
 }
 
+/** A do-not-disturb window; `start` and `end` are 'HH:MM'. */
+export interface DndPeriod {
+  start: string;
+  end: string;
+}
+
+/** 'HH:MM' → minutes since midnight, or null for an invalid value. */
+export function clockToMinutes(value: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+/** True when `date` falls inside the period. start > end crosses midnight. */
+export function dndPeriodCovers(period: DndPeriod, date: Date): boolean {
+  const start = clockToMinutes(period.start);
+  const end = clockToMinutes(period.end);
+  if (start == null || end == null || start === end) return false;
+  const minutes = date.getHours() * 60 + date.getMinutes();
+  return start < end ? minutes >= start && minutes < end : minutes >= start || minutes < end;
+}
+
+export function isDndActive(periods: DndPeriod[], date: Date): boolean {
+  return periods.some((period) => dndPeriodCovers(period, date));
+}
+
+/** When the active DND window ends, or null if `date` is not in any window. */
+export function dndEndAt(periods: DndPeriod[], date: Date): number | null {
+  let best: number | null = null;
+  for (const period of periods) {
+    if (!dndPeriodCovers(period, date)) continue;
+    const start = clockToMinutes(period.start);
+    const end = clockToMinutes(period.end);
+    if (start == null || end == null) continue;
+    const minutes = date.getHours() * 60 + date.getMinutes();
+    const endDate = new Date(date);
+    if (start < end || minutes < end) {
+      endDate.setHours(Math.floor(end / 60), end % 60, 0, 0);
+    } else {
+      endDate.setDate(endDate.getDate() + 1);
+      endDate.setHours(Math.floor(end / 60), end % 60, 0, 0);
+    }
+    const at = endDate.getTime();
+    if (best == null || at < best) best = at;
+  }
+  return best;
+}
+
+export interface WaterLogEntry {
+  amountMl: number;
+  at: number;
+}
+
 export interface PomodoroTimerState {
   phase: PomodoroPhase;
   status: PomodoroTimerStatus;
@@ -68,6 +120,9 @@ export interface PomodoroSettings {
   standReminderEnabled: boolean;
   standIntervalMinutes: number;
   standActiveHours: ActiveHours;
+
+  /** Mute water/stand/custom reminders and phase HUDs inside these windows. */
+  dndPeriods: DndPeriod[];
 }
 
 export interface DailyStats {
@@ -114,6 +169,8 @@ export interface LocalPomodoroState {
   timer: PomodoroTimerState;
   reminders: PomodoroRemindersState;
   customReminders: CustomReminder[];
+  /** Newest water log still available for undo, if any. */
+  lastWaterLog: WaterLogEntry | null;
   serverTime: number;
 }
 
@@ -155,6 +212,8 @@ export const DEFAULT_POMODORO_SETTINGS: PomodoroSettings = {
   standReminderEnabled: true,
   standIntervalMinutes: 45,
   standActiveHours: { start: 9, end: 18 },
+
+  dndPeriods: [],
 };
 
 /** Recommended daily water intake (ml) from height/weight via BMI factor. */

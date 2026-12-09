@@ -2,11 +2,15 @@ import { Notification, globalShortcut } from 'electron';
 import {
   DEFAULT_POMODORO_SETTINGS,
   POMODORO_PLUGIN_ID,
+  clockToMinutes,
   computeWaterGoal as sharedComputeWaterGoal,
+  dndEndAt,
   emptyDailyStats,
+  isDndActive,
   type ActiveHours,
   type CustomReminder,
   type DailyStats,
+  type DndPeriod,
   type LocalPomodoroState,
   type PomodoroPhase,
   type PomodoroReminderPayload,
@@ -16,6 +20,7 @@ import {
   type PomodoroTimerAction,
   type PomodoroTimerState,
   type ReminderScheduleState,
+  type WaterLogEntry,
 } from '@shared';
 import type { DataService } from './DataService';
 import type { EventRouter } from './EventRouter';
@@ -52,6 +57,30 @@ function sanitizeHours(value: unknown, fallback: ActiveHours): ActiveHours {
   return start < end ? { start, end } : { ...fallback };
 }
 
+const MAX_DND_PERIODS = 12;
+
+function sanitizeDndPeriods(value: unknown, fallback: DndPeriod[]): DndPeriod[] {
+  if (!Array.isArray(value)) return fallback.map((period) => ({ ...period }));
+  const out: DndPeriod[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, unknown>;
+    const start = typeof item.start === 'string' ? item.start.trim() : '';
+    const end = typeof item.end === 'string' ? item.end.trim() : '';
+    const startMinutes = clockToMinutes(start);
+    const endMinutes = clockToMinutes(end);
+    // A zero-length window would mute nothing; drop it instead.
+    if (startMinutes == null || endMinutes == null || startMinutes === endMinutes) continue;
+    const key = `${start}-${end}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ start, end });
+    if (out.length >= MAX_DND_PERIODS) break;
+  }
+  return out;
+}
+
 function sanitizeSettings(input: unknown, base: PomodoroSettings): PomodoroSettings {
   if (!input || typeof input !== 'object') return { ...base };
   const o = input as Record<string, unknown>;
@@ -83,6 +112,8 @@ function sanitizeSettings(input: unknown, base: PomodoroSettings): PomodoroSetti
     standReminderEnabled: typeof o.standReminderEnabled === 'boolean' ? o.standReminderEnabled : base.standReminderEnabled,
     standIntervalMinutes: clampInt(o.standIntervalMinutes, 15, 240, base.standIntervalMinutes),
     standActiveHours: sanitizeHours(o.standActiveHours, base.standActiveHours),
+
+    dndPeriods: sanitizeDndPeriods(o.dndPeriods, base.dndPeriods),
   };
 }
 
@@ -232,6 +263,7 @@ export class PomodoroService {
   private reminders: PomodoroRemindersState;
   private custom: CustomReminder[];
   private history: Record<string, DailyStats>;
+  private waterUndoStack: WaterLogEntry[] = [];
   private today: string;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
@@ -300,10 +332,14 @@ export class PomodoroService {
         ...this.settings,
         waterActiveHours: { ...this.settings.waterActiveHours },
         standActiveHours: { ...this.settings.standActiveHours },
+        dndPeriods: this.settings.dndPeriods.map((period) => ({ ...period })),
       },
       timer,
       reminders: this.copyReminders(),
       customReminders: this.custom.map((reminder) => ({ ...reminder, activeHours: { ...reminder.activeHours } })),
+      lastWaterLog: this.waterUndoStack.length
+        ? { ...this.waterUndoStack[this.waterUndoStack.length - 1] }
+        : null,
       serverTime: now,
     };
   }
@@ -334,6 +370,19 @@ export class PomodoroService {
       'standActiveHours' in input
     ) {
       this.resetIntervalSchedule('stand', now);
+    }
+    if ('dndPeriods' in input) {
+      // A new DND window changes when reminders may fire again.
+      this.resetIntervalSchedule('water', now);
+      this.resetIntervalSchedule('stand', now);
+      for (const reminder of this.custom) {
+        const prev = this.reminders.custom[reminder.id];
+        this.reminders.custom[reminder.id] = this.initialCustomSchedule(
+          reminder,
+          now,
+          prev?.lastFiredAt ?? null,
+        );
+      }
     }
 
     this.saveSettings();
@@ -413,6 +462,8 @@ export class PomodoroService {
     if (amount < 10 || amount > 3000) throw new Error('单次饮水量需在 10–3000 ml 之间');
     const stats = this.todayStats();
     stats.waterMl += amount;
+    this.waterUndoStack.push({ amountMl: amount, at: Date.now() });
+    if (this.waterUndoStack.length > 50) this.waterUndoStack.shift();
     this.saveHistory();
     this.emitState();
     return this.getState();
@@ -428,6 +479,25 @@ export class PomodoroService {
     if (amount < 10 || amount > 3000) throw new Error('单次饮水量需在 10–3000 ml 之间');
     const stats = this.todayStats();
     stats.waterMl = Math.max(0, stats.waterMl - amount);
+    // Drop only the newest matching entry so repeated quick-adds stay undoable.
+    for (let i = this.waterUndoStack.length - 1; i >= 0; i -= 1) {
+      if (this.waterUndoStack[i].amountMl === amount) {
+        this.waterUndoStack.splice(i, 1);
+        break;
+      }
+    }
+    this.saveHistory();
+    this.emitState();
+    return this.getState();
+  }
+
+  /** Undo the newest water log (works for quick-adds and HUD actions). */
+  undoLastWater(): LocalPomodoroState {
+    this.maybeRollover();
+    const entry = this.waterUndoStack.pop();
+    if (!entry) throw new Error('没有可撤销的饮水记录');
+    const stats = this.todayStats();
+    stats.waterMl = Math.max(0, stats.waterMl - entry.amountMl);
     this.saveHistory();
     this.emitState();
     return this.getState();
@@ -749,6 +819,8 @@ export class PomodoroService {
     const finished = this.timer.phase;
     let cycle = this.timer.focusCountInCycle;
     let next: PomodoroPhase;
+    // During DND the timer still advances, but no HUD/sound interrupts.
+    const muted = natural && isDndActive(this.settings.dndPeriods, new Date(now));
 
     if (finished === 'focus') {
       if (natural) {
@@ -762,7 +834,7 @@ export class PomodoroService {
       }
       const isLong = cycle > 0 && cycle % this.settings.longBreakInterval === 0;
       next = isLong ? 'longBreak' : 'shortBreak';
-      if (natural) {
+      if (natural && !muted) {
         const breakMinutes = isLong ? this.settings.longBreakMinutes : this.settings.shortBreakMinutes;
         this.showPhaseHud(
           '专注完成 🍅',
@@ -779,7 +851,7 @@ export class PomodoroService {
     } else {
       if (finished === 'longBreak') cycle = 0;
       next = 'focus';
-      if (natural) {
+      if (natural && !muted) {
         this.showPhaseHud(
           '休息结束 ☕',
           '准备好开始下一轮专注了吗？',
@@ -837,6 +909,11 @@ export class PomodoroService {
     this.snoozeTimer = setTimeout(() => {
       this.snoozeTimer = null;
       if (this.destroyed || this.timer.status === 'running') return;
+      if (isDndActive(this.settings.dndPeriods, new Date())) {
+        // Still inside a DND window — check again after another snooze.
+        this.snoozePhaseReminder();
+        return;
+      }
       const payload = this.lastPhaseHud;
       if (payload) {
         this.showPhaseHud(payload.title, payload.body, payload.actions, payload.icon);
@@ -1063,7 +1140,15 @@ export class PomodoroService {
         this.resetIntervalSchedule('water', now);
         this.remindersDirty = true;
       } else if (schedule.nextAt <= now) {
-        if (this.isActive(now, this.settings.waterActiveHours)) {
+        if (isDndActive(this.settings.dndPeriods, new Date(now))) {
+          // Muted: skip this one and resume an interval after the window ends.
+          const resume = dndEndAt(this.settings.dndPeriods, new Date(now)) ?? now;
+          schedule.nextAt = this.advanceIntoActiveHours(
+            resume + this.settings.waterIntervalMinutes * 60_000,
+            this.settings.waterActiveHours,
+          );
+          this.remindersDirty = true;
+        } else if (this.isActive(now, this.settings.waterActiveHours)) {
           this.fireWater(now);
           fired = true;
         } else {
@@ -1082,7 +1167,14 @@ export class PomodoroService {
         this.resetIntervalSchedule('stand', now);
         this.remindersDirty = true;
       } else if (schedule.nextAt <= now) {
-        if (this.isActive(now, this.settings.standActiveHours)) {
+        if (isDndActive(this.settings.dndPeriods, new Date(now))) {
+          const resume = dndEndAt(this.settings.dndPeriods, new Date(now)) ?? now;
+          schedule.nextAt = this.advanceIntoActiveHours(
+            resume + this.settings.standIntervalMinutes * 60_000,
+            this.settings.standActiveHours,
+          );
+          this.remindersDirty = true;
+        } else if (this.isActive(now, this.settings.standActiveHours)) {
           this.fireStand(now);
           fired = true;
         } else {
@@ -1111,6 +1203,19 @@ export class PomodoroService {
         continue;
       }
       if (schedule.nextAt > now) continue;
+
+      if (isDndActive(this.settings.dndPeriods, new Date(now))) {
+        const resume = dndEndAt(this.settings.dndPeriods, new Date(now)) ?? now;
+        schedule.nextAt =
+          reminder.type === 'daily'
+            ? this.nextDailyAt(reminder.time ?? '09:00', resume)
+            : this.advanceIntoActiveHours(
+                resume + (reminder.intervalMinutes ?? 30) * 60_000,
+                reminder.activeHours,
+              );
+        this.remindersDirty = true;
+        continue;
+      }
 
       const overdue = now - schedule.nextAt;
       if (overdue <= REMINDER_GRACE_MS) {
@@ -1252,6 +1357,8 @@ export class PomodoroService {
 
   private rollover(): void {
     this.today = dayKey();
+    // Undo history is per-day; yesterday's logs must not subtract from today.
+    this.waterUndoStack = [];
     this.ensureToday();
     this.pruneHistory();
     this.saveHistory();

@@ -1,0 +1,14 @@
+{
+  "id": "local.dir-scaffold",
+  "name": "目录脚手架",
+  "desc": "输入路径或选择模板，批量生成多层文件夹结构",
+  "version": "1.0.0",
+  "author": "VibeKit",
+  "icon": "assets/icon.svg",
+  "keywords": ["目录", "文件夹", "脚手架", "批量创建", "模板", "项目结构", "scaffold", "mkdir", "tree"],
+  "category": "tools",
+  "permissions": ["file-read", "file-write"],
+  "windowWidth": 980,
+  "windowHeight": 740,
+  "hideCloseButton": true
+}

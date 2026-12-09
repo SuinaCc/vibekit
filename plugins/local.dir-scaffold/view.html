@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --accent: #4f46e5;
+    --accent-ink: #4338ca;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --text: var(--vibekit-text, #ededf2);
+    --text-2: var(--vibekit-text-2, #a6a9b8);
+    --text-3: var(--vibekit-text-3, #71748a);
+    --border: var(--vibekit-border, #2a2d38);
+    --border-strong: var(--vibekit-border-strong, #3a3e4c);
+    --surface: var(--vibekit-surface, #171920);
+    --surface-2: var(--vibekit-surface-2, #1e2029);
+    --solid: var(--vibekit-surface-solid, #101116);
+    --overlay: var(--vibekit-overlay, #191a24);
+    --hover: var(--vibekit-hover, rgba(255,255,255,.06));
+    --shadow: var(--vibekit-shadow, 0 18px 50px rgba(0,0,0,.4));
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --ease: cubic-bezier(.2,0,0,1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: transparent; }
+  body {
+    height: 100vh; padding: 14px; overflow: hidden;
+    color: var(--text);
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 12px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  button, input, select, textarea { font: inherit; }
+  input, textarea { user-select: text; -webkit-user-select: text; }
+  button { color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+  .app { height: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-mark {
+    width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .brand h1 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+  .brand p { margin-top: 1px; font-size: 11px; color: var(--text-3); }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .btn {
+    height: 32px; padding: 0 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: transparent; color: var(--text-2); font-size: 12px; font-weight: 500;
+    transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--hover); color: var(--text); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .btn.primary { border-color: transparent; color: #fff; background: var(--accent); }
+  .btn.primary:hover { background: var(--accent-ink); }
+  .btn.primary:disabled { opacity: 1; color: var(--text-3); background: var(--surface-2); border-color: var(--border); }
+  .btn.small { height: 27px; padding: 0 9px; font-size: 11px; }
+  .btn.tiny { height: 24px; padding: 0 7px; font-size: 11px; }
+  .btn.ghost { border-color: transparent; }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
+  .btn.icon-only { width: 32px; padding: 0; }
+  .btn.icon-only.small { width: 27px; }
+  .btn.close:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--text-3);
+    background: var(--surface-2); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .badge.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 25%, transparent); background: color-mix(in srgb, var(--ok) 9%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 28%, transparent); background: color-mix(in srgb, var(--warn) 9%, transparent); }
+  .badge.err { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 28%, transparent); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+
+  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 12px; }
+  .card {
+    min-height: 0; display: flex; flex-direction: column;
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface); overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .card-title { font-size: 13px; font-weight: 600; }
+  .card-sub { margin-top: 1px; font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .card-body { flex: 1; min-height: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+
+  .template-bar { display: flex; align-items: center; gap: 6px; }
+  .select-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+  .select-wrap select {
+    width: 100%; height: 30px; padding: 0 28px 0 9px; appearance: none;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 500;
+    outline: none; cursor: pointer;
+  }
+  .select-wrap select:hover { border-color: var(--border-strong); }
+  .select-wrap select:focus { border-color: var(--accent); }
+  .select-wrap option { background: var(--solid); color: var(--text); }
+  .select-wrap::after {
+    content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px;
+    border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3);
+    transform: translateY(-70%) rotate(45deg); pointer-events: none;
+  }
+
+  .path-grid { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(130px, .58fr); gap: 9px; }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field > span { font-size: 11px; font-weight: 600; color: var(--text-3); }
+  .input-row { display: flex; gap: 6px; }
+  input[type="text"], textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface-2); color: var(--text); outline: none;
+    transition: border-color .14s var(--ease), background .14s var(--ease);
+  }
+  input[type="text"] { height: 31px; padding: 0 9px; font-size: 12px; }
+  input[type="text"]::placeholder, textarea::placeholder { color: var(--text-3); }
+  input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+  input[type="text"].invalid { border-color: var(--danger); }
+  .path-input { flex: 1; min-width: 0; }
+
+  .editor-wrap { flex: 1; min-height: 160px; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); }
+  .editor-wrap:focus-within { border-color: var(--accent); }
+  .editor-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--border);
+    font-size: 11px; color: var(--text-3); flex-shrink: 0;
+  }
+  .editor-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .editor-meta .badge { height: 19px; }
+  #template {
+    flex: 1; min-height: 140px; resize: none; border: 0; border-radius: 0;
+    padding: 10px 11px; background: transparent;
+    font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Code', monospace;
+    font-size: 12px; line-height: 1.65; tab-size: 2; white-space: pre;
+    overflow: auto; user-select: text;
+  }
+  #template:focus { border: 0; }
+  .hint-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--text-3); line-height: 1.5; flex-shrink: 0; }
+  .hint-line code, kbd {
+    display: inline-block; padding: 0 4px; border-radius: 4px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text-2); font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+  }
+  .parse-errors {
+    display: none; flex-shrink: 0; max-height: 76px; overflow: auto;
+    padding: 7px 9px; border-radius: 6px; font-size: 11px; line-height: 1.6;
+    color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger) 22%, transparent);
+    white-space: pre-wrap; user-select: text;
+  }
+  .parse-errors.show { display: block; }
+  .parse-errors b { font-weight: 600; }
+
+  .editor-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px; border-top: 1px solid var(--border); flex-shrink: 0;
+    font-size: 11px; color: var(--text-3);
+  }
+  .stats { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  .stats b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .base-preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+
+  .preview-card .card-body { padding: 11px 12px; gap: 8px; }
+  .preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+  .preview-root { min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .preview-root span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-root svg { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+  .preview-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .preview-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; flex-shrink: 0; min-height: 20px; }
+  .summary-chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11px; color: var(--text-3); background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+  .summary-chip b { font-weight: 600; color: var(--text); }
+  .summary-chip.new b { color: var(--accent); }
+  .summary-chip.exists b { color: var(--ok); }
+  .summary-chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
+  .summary-empty { font-size: 11px; color: var(--text-3); }
+
+  .preview-scroll {
+    flex: 1; min-height: 120px; overflow: auto; padding: 5px; border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Code', monospace;
+    font-size: 11.5px; line-height: 1.6;
+  }
+  .tree, .tree ul { list-style: none; }
+  .tree ul { margin-left: 14px; border-left: 1px solid var(--border); padding-left: 8px; }
+  .tree-row {
+    display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 5px;
+    border-radius: 5px; white-space: nowrap;
+  }
+  .tree-row:hover { background: var(--hover); }
+  .tree-row svg { width: 13px; height: 13px; color: var(--accent); flex-shrink: 0; }
+  .tree-row.exists { color: var(--text-2); }
+  .tree-row.exists svg { color: var(--text-3); }
+  .tree-row .name { overflow: hidden; text-overflow: ellipsis; }
+  .node-badge {
+    margin-left: auto; padding-left: 8px; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+    font-size: 11px; white-space: nowrap;
+  }
+  .node-badge.new { color: var(--accent); }
+  .node-badge.exists { color: var(--ok); }
+  .empty-preview {
+    height: 100%; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+    color: var(--text-3); font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 11px; text-align: center;
+    padding: 10px;
+  }
+  .empty-preview[hidden] { display: none; }
+  .empty-preview svg { width: 30px; height: 30px; opacity: .45; }
+
+  .result-panel {
+    display: none; flex-shrink: 0; max-height: 96px; overflow: auto; padding: 8px 9px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2);
+    font-size: 11px; line-height: 1.55;
+  }
+  .result-panel.show { display: block; }
+  .result-summary { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .result-summary strong { font-size: 11.5px; }
+  .result-errors { margin-top: 5px; color: var(--danger); white-space: pre-wrap; word-break: break-word; user-select: text; }
+  .result-base { margin-top: 4px; color: var(--text-3); word-break: break-all; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+
+  .recent { flex-shrink: 0; border-top: 1px solid var(--border); padding-top: 8px; }
+  .recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .recent-title { font-size: 11px; font-weight: 600; color: var(--text-2); }
+  .recent-list { display: flex; flex-direction: column; gap: 2px; max-height: 96px; overflow: auto; }
+  .recent-row {
+    display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 5px;
+    border: 1px solid transparent; background: transparent; text-align: left; width: 100%; min-width: 0;
+  }
+  .recent-row:hover { background: var(--hover); border-color: var(--border); }
+  .recent-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+  .recent-main { flex: 1; min-width: 0; }
+  .recent-path { display: block; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-meta { display: block; margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-row svg { width: 13px; height: 13px; color: var(--text-3); flex-shrink: 0; }
+  .recent-empty { font-size: 11px; color: var(--text-3); line-height: 1.6; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(6,7,12,.6); backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn .14s var(--ease); }
+  .modal {
+    width: min(600px, 100%); max-height: 82vh; display: flex; flex-direction: column;
+    border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+    background: var(--overlay); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .modal.tiny { width: min(400px, 100%); }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 15px; border-bottom: 1px solid var(--border); }
+  .modal-title { font-size: 14px; font-weight: 600; }
+  .modal-sub { margin-top: 2px; font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .modal-body { min-height: 0; overflow-y: auto; padding: 12px 15px; }
+  .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 15px; border-top: 1px solid var(--border); }
+  .modal-foot-note { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .modal-foot-actions { display: flex; gap: 7px; flex-shrink: 0; }
+
+  .tpl-section + .tpl-section { margin-top: 14px; }
+  .tpl-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .tpl-section-title { font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: .02em; }
+  .tpl-list { display: flex; flex-direction: column; gap: 4px; }
+  .tpl-row {
+    display: flex; align-items: center; gap: 9px; padding: 7px 8px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+  }
+  .tpl-row.active { border-color: color-mix(in srgb, var(--accent) 32%, transparent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .tpl-mark { width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; display: flex; align-items: center; justify-content: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .tpl-mark svg { width: 14px; height: 14px; }
+  .tpl-main { flex: 1; min-width: 0; }
+  .tpl-name { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; min-width: 0; }
+  .tpl-name .tpl-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tpl-meta { margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tpl-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .icon-btn {
+    width: 25px; height: 25px; border: 0; border-radius: 5px; background: transparent; color: var(--text-3);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { color: var(--text); background: var(--hover); }
+  .icon-btn.danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .icon-btn svg { width: 13px; height: 13px; }
+  .library-empty { padding: 14px 10px; text-align: center; font-size: 11px; color: var(--text-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+  .library-foot { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  .name-field { display: flex; flex-direction: column; gap: 6px; }
+  .name-field span { font-size: 11px; font-weight: 600; color: var(--text-3); }
+  .name-error { min-height: 15px; font-size: 11px; color: var(--danger); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; z-index: 100;
+    display: flex; align-items: center; gap: 12px;
+    max-width: 72vw; padding: 9px 12px 9px 15px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: var(--overlay); color: var(--text);
+    box-shadow: var(--shadow); font-size: 11.5px;
+    opacity: 0; pointer-events: none; transform: translate(-50%, 8px);
+    transition: opacity .16s var(--ease), transform .2s var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast.err { color: var(--danger); }
+  .toast-action { height: 24px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 5px; background: transparent; color: var(--accent); font-size: 11px; font-weight: 600; }
+  .toast-action:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+    .path-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 780px) {
+    .layout { grid-template-columns: 1fr; }
+    .preview-card { max-height: 330px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/>
+          <path d="M8 13h8M8 16h5" opacity=".7"/>
+        </svg>
+      </div>
+      <div>
+        <h1>目录脚手架</h1>
+        <p>用缩进模板或路径清单，一次创建整套目录结构</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="openBtn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h6l2 2h8v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11Z"/><path d="M4 10h16"/></svg>
+        打开目录
+      </button>
+      <button class="btn primary" id="createBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        生成目录
+      </button>
+      <button class="btn icon-only close" id="closeBtn" type="button" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="card editor-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">结构模板</div>
+          <div class="card-sub">每行一个目录，缩进表示层级，也支持 src/components 斜杠路径</div>
+        </div>
+        <span class="badge" id="templateBadge">内置 · 只读</span>
+      </div>
+
+      <div class="card-body">
+        <div class="template-bar">
+          <label class="select-wrap">
+            <span style="position:absolute;width:1px;height:1px;overflow:hidden">选择模板</span>
+            <select id="templateSelect" aria-label="选择模板"></select>
+          </label>
+          <button class="btn small" id="saveAsBtn" type="button" title="把当前内容另存为自定义模板">另存为</button>
+          <button class="btn small" id="libraryBtn" type="button">模板库</button>
+        </div>
+
+        <div class="path-grid">
+          <label class="field">
+            <span>保存位置</span>
+            <div class="input-row">
+              <input class="path-input" id="basePath" type="text" placeholder="选择或输入一个基础文件夹…" spellcheck="false">
+              <button class="btn small" id="pickBtn" type="button" title="选择文件夹">选择</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>新建根目录（可选）</span>
+            <input id="rootName" type="text" maxlength="80" placeholder="例如 my-project" spellcheck="false">
+          </label>
+        </div>
+
+        <div class="editor-wrap">
+          <div class="editor-toolbar">
+            <div class="editor-meta">
+              <span id="editorMeta">0 个目录 · 最大 0 层</span>
+              <span class="badge" id="saveBadge">自动保存</span>
+            </div>
+            <button class="btn tiny ghost" id="clearBtn" type="button">清空</button>
+          </div>
+          <textarea id="template" spellcheck="false" aria-label="目录结构模板" placeholder="src&#10;  components&#10;  pages&#10;docs&#10;  api"></textarea>
+        </div>
+
+        <div class="parse-errors" id="parseErrors" role="alert"></div>
+
+        <div class="hint-line">
+          <span>缩进两格表示下一级 · 也支持 <code>a/b</code> 路径</span>
+          <span><kbd>Tab</kbd> 缩进 · <kbd>Shift+Tab</kbd> 反缩进 · <kbd>Ctrl+Enter</kbd> 生成</span>
+        </div>
+      </div>
+
+      <div class="editor-foot">
+        <div class="stats">
+          <span>将创建 <b id="dirCount">0</b> 个目录</span>
+          <span>最大层级 <b id="maxDepth">0</b></span>
+          <span id="existingStat">磁盘状态 —</span>
+        </div>
+        <span class="base-preview" id="basePreview">未选择保存位置</span>
+      </div>
+    </section>
+
+    <aside class="card preview-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">结构预览</div>
+          <div class="card-sub">标注已存在目录，生成前确认，不会写入文件</div>
+        </div>
+        <span class="badge" id="scanBadge">等待路径</span>
+      </div>
+      <div class="card-body">
+        <div class="preview-bar">
+          <div class="preview-root">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/></svg>
+            <span id="rootPreview">根目录</span>
+          </div>
+          <div class="preview-actions">
+            <button class="btn small ghost" id="refreshDesktopBtn" type="button" title="重新检查磁盘状态">重新检查</button>
+          </div>
+        </div>
+        <div class="preview-summary" id="previewSummary"><span class="summary-empty">输入模板后显示预览</span></div>
+        <div class="preview-scroll" id="previewScroll">
+          <div class="empty-preview" id="emptyPreview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/><path d="M8 13h8M8 16.5h5"/></svg>
+            <span>在左侧输入结构后，这里会显示目录树</span>
+          </div>
+          <ul class="tree" id="previewTree" role="tree" hidden></ul>
+        </div>
+        <div class="result-panel" id="resultPanel" aria-live="polite"></div>
+        <div class="recent">
+          <div class="recent-head">
+            <span class="recent-title">最近生成</span>
+            <span style="font-size:11px;color:var(--text-3)">点击可打开目录</span>
+          </div>
+          <div class="recent-list" id="recentList"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal-overlay" id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="libraryTitle">模板库</div>
+        <div class="modal-sub">内置模板只读；编辑内置内容会自动创建一份自定义副本。</div>
+      </div>
+      <button class="btn small ghost" id="libraryCloseBtn" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <section class="tpl-section">
+        <div class="tpl-section-head"><span class="tpl-section-title">内置模板</span></div>
+        <div class="tpl-list" id="builtinList"></div>
+      </section>
+      <section class="tpl-section">
+        <div class="tpl-section-head">
+          <span class="tpl-section-title">我的模板</span>
+          <button class="btn tiny" id="newTemplateBtn" type="button">+ 新建空白模板</button>
+        </div>
+        <div class="tpl-list" id="customList"></div>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <div class="library-foot">
+        <button class="btn tiny" id="importBtn" type="button">导入 JSON</button>
+        <button class="btn tiny" id="exportBtn" type="button">导出到文件夹</button>
+      </div>
+      <span class="modal-foot-note">最多导入 50 个，单个模板 200 KB</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+  <div class="modal tiny">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="nameTitle">保存模板</div>
+        <div class="modal-sub" id="nameSub">给模板起一个容易辨认的名字。</div>
+      </div>
+      <button class="btn small ghost" id="nameCloseBtn" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <label class="name-field">
+        <span>模板名称</span>
+        <input type="text" id="nameInput" maxlength="40" placeholder="例如 我的项目结构" spellcheck="false">
+      </label>
+      <div class="name-error" id="nameError"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-foot-note">之后可以在模板库中重命名或删除。</span>
+      <div class="modal-foot-actions">
+        <button class="btn" id="nameCancelBtn" type="button">取消</button>
+        <button class="btn primary" id="nameOkBtn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal tiny">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="confirmTitle">确认</div>
+        <div class="modal-sub" id="confirmMessage"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-foot-note" id="confirmNote"></span>
+      <div class="modal-foot-actions">
+        <button class="btn" id="confirmCancelBtn" type="button">取消</button>
+        <button class="btn danger" id="confirmOkBtn" type="button">删除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app://__vibekit__/bridge.js?pluginId=local.dir-scaffold"></script>
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'scaffold.v2';
+  var LEGACY_KEY = 'scaffold.prefs.v1';
+  var MAX_NODES = 600;
+  var MAX_TEMPLATES = 50;
+  var MAX_TEMPLATE_BYTES = 200000;
+
+  var BUILTIN_TEMPLATES = [
+    {
+      id: 'builtin:frontend',
+      name: '前端项目',
+      description: '组件、页面、资源与测试',
+      template: [
+        '# 前端项目',
+        'src',
+        '  components',
+        '  pages',
+        '  hooks',
+        '  utils',
+        '  styles',
+        '  assets',
+        'public',
+        '  images',
+        '  icons',
+        'docs',
+        'tests'
+      ].join('\n')
+    },
+    {
+      id: 'builtin:backend',
+      name: 'Node 服务',
+      description: '控制器、服务、路由与配置',
+      template: [
+        '# Node 服务',
+        'src',
+        '  controllers',
+        '  services',
+        '  routes',
+        '  models',
+        '  middleware',
+        '  utils',
+        '  config',
+        'tests',
+        'docs',
+        'scripts'
+      ].join('\n')
+    },
+    {
+      id: 'builtin:design',
+      name: '设计素材',
+      description: '源文件、导出、素材与归档',
+      template: [
+        '# 设计素材',
+        '01_源文件',
+        '02_导出',
+        '03_素材',
+        '  图片',
+        '  图标',
+        '  字体',
+        '04_参考',
+        '05_归档',
+        '  2026'
+      ].join('\n')
+    },
+    {
+      id: 'builtin:content',
+      name: '内容创作',
+      description: '选题、脚本、素材与成片',
+      template: [
+        '# 内容创作',
+        '选题',
+        '脚本',
+        '素材',
+        '  视频',
+        '  图片',
+        '  音频',
+        '成片',
+        '封面',
+        '发布记录',
+        '归档'
+      ].join('\n')
+    },
+    {
+      id: 'builtin:blank',
+      name: '空白',
+      description: '从零开始输入',
+      template: ''
+    }
+  ];
+
+  var FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/></svg>';
+  var STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.5-5-2.6-5 2.6.9-5.5-4-3.9 5.6-.8L12 3.8Z"/></svg>';
+  var COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v10A1.5 1.5 0 0 0 5.5 17H8"/></svg>';
+  var PENCIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 9-9a2.1 2.1 0 0 0-3-3l-9 9L4 20Z"/><path d="m13.5 8 2.5 2.5"/></svg>';
+  var TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 7h14M9 7V4.5h6V7M8 7l.8 12h6.4L16 7"/></svg>';
+  var OPEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h6l2 2h8v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11Z"/><path d="M4 10h16"/></svg>';
+
+  function defaultSettings() {
+    return {
+      version: 2,
+      basePath: '',
+      rootName: '',
+      activeTemplateId: 'builtin:frontend',
+      defaultTemplateId: 'builtin:frontend',
+      template: BUILTIN_TEMPLATES[0].template,
+      customTemplates: [],
+      recent: []
+    };
+  }
+
+  var settings = defaultSettings();
+  var ready = false;
+  var paths = [];
+  var parsedErrors = [];
+  var truncated = false;
+  var existingSet = {};
+  var existingKnown = false;
+  var scanToken = 0;
+  var persistTimer = null;
+  var scanTimer = null;
+  var toastTimer = null;
+  var nameResolve = null;
+  var confirmResolve = null;
+  var undoClear = null;
+
+  var els = {
+    openBtn: document.getElementById('openBtn'),
+    createBtn: document.getElementById('createBtn'),
+    closeBtn: document.getElementById('closeBtn'),
+    templateBadge: document.getElementById('templateBadge'),
+    templateSelect: document.getElementById('templateSelect'),
+    saveAsBtn: document.getElementById('saveAsBtn'),
+    libraryBtn: document.getElementById('libraryBtn'),
+    basePath: document.getElementById('basePath'),
+    pickBtn: document.getElementById('pickBtn'),
+    rootName: document.getElementById('rootName'),
+    editorMeta: document.getElementById('editorMeta'),
+    saveBadge: document.getElementById('saveBadge'),
+    clearBtn: document.getElementById('clearBtn'),
+    template: document.getElementById('template'),
+    parseErrors: document.getElementById('parseErrors'),
+    dirCount: document.getElementById('dirCount'),
+    maxDepth: document.getElementById('maxDepth'),
+    existingStat: document.getElementById('existingStat'),
+    basePreview: document.getElementById('basePreview'),
+    scanBadge: document.getElementById('scanBadge'),
+    rootPreview: document.getElementById('rootPreview'),
+    refreshDesktopBtn: document.getElementById('refreshDesktopBtn'),
+    previewSummary: document.getElementById('previewSummary'),
+    previewScroll: document.getElementById('previewScroll'),
+    emptyPreview: document.getElementById('emptyPreview'),
+    previewTree: document.getElementById('previewTree'),
+    resultPanel: document.getElementById('resultPanel'),
+    recentList: document.getElementById('recentList'),
+    libraryModal: document.getElementById('libraryModal'),
+    libraryCloseBtn: document.getElementById('libraryCloseBtn'),
+    builtinList: document.getElementById('builtinList'),
+    customList: document.getElementById('customList'),
+    newTemplateBtn: document.getElementById('newTemplateBtn'),
+    importBtn: document.getElementById('importBtn'),
+    exportBtn: document.getElementById('exportBtn'),
+    nameModal: document.getElementById('nameModal'),
+    nameTitle: document.getElementById('nameTitle'),
+    nameSub: document.getElementById('nameSub'),
+    nameInput: document.getElementById('nameInput'),
+    nameError: document.getElementById('nameError'),
+    nameCloseBtn: document.getElementById('nameCloseBtn'),
+    nameCancelBtn: document.getElementById('nameCancelBtn'),
+    nameOkBtn: document.getElementById('nameOkBtn'),
+    confirmModal: document.getElementById('confirmModal'),
+    confirmTitle: document.getElementById('confirmTitle'),
+    confirmMessage: document.getElementById('confirmMessage'),
+    confirmNote: document.getElementById('confirmNote'),
+    confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+    confirmOkBtn: document.getElementById('confirmOkBtn'),
+    toast: document.getElementById('toast')
+  };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function uid(prefix) { return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
+  function baseName(value) {
+    var parts = String(value || '').replace(/\\/g, '/').split('/').filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : String(value || '');
+  }
+  function fmtTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function isAbsolutePath(value) {
+    return /^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value) || /^\//.test(value);
+  }
+
+  function toast(message, opts) {
+    opts = opts || {};
+    els.toast.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = message;
+    els.toast.appendChild(text);
+    if (opts.action && typeof opts.onAction === 'function') {
+      var action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'toast-action';
+      action.textContent = opts.action;
+      action.addEventListener('click', function () {
+        hideToast();
+        opts.onAction();
+      });
+      els.toast.appendChild(action);
+    }
+    els.toast.className = 'toast show' + (opts.error ? ' err' : '');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, opts.duration || 3000);
+  }
+  function hideToast() {
+    els.toast.className = 'toast';
+  }
+
+  // --- template registry ---
+  function allTemplates() {
+    return BUILTIN_TEMPLATES
+      .map(function (item) { return { id: item.id, name: item.name, description: item.description, template: item.template, builtin: true }; })
+      .concat(settings.customTemplates.map(function (item) {
+        return { id: item.id, name: item.name, template: item.template, updatedAt: item.updatedAt, builtin: false };
+      }));
+  }
+  function getTemplate(id) {
+    return allTemplates().find(function (item) { return item.id === id; }) || null;
+  }
+  function getCustom(id) {
+    return settings.customTemplates.find(function (item) { return item.id === id; }) || null;
+  }
+  function uniqueTemplateName(base) {
+    var stem = String(base || '未命名模板').trim().slice(0, 40) || '未命名模板';
+    var names = {};
+    allTemplates().forEach(function (item) { names[item.name.toLowerCase()] = true; });
+    if (!names[stem.toLowerCase()]) return stem;
+    for (var i = 2; i < 200; i += 1) {
+      var candidate = (stem + ' ' + i).slice(0, 40);
+      if (!names[candidate.toLowerCase()]) return candidate;
+    }
+    return (stem + ' ' + Date.now()).slice(0, 40);
+  }
+  function activeTemplate() {
+    return getTemplate(settings.activeTemplateId) || getTemplate(settings.defaultTemplateId) || allTemplates()[0];
+  }
+
+  function normalizeTemplate(item, seenIds) {
+    if (!item || typeof item !== 'object') return null;
+    var name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+    var template = typeof item.template === 'string' ? item.template : '';
+    if (!name || template.length > MAX_TEMPLATE_BYTES) return null;
+    var id = typeof item.id === 'string' && item.id ? item.id : uid('tpl');
+    if (seenIds[id]) id = uid('tpl');
+    seenIds[id] = true;
+    return {
+      id: id,
+      name: name,
+      template: template,
+      createdAt: Number(item.createdAt) || Date.now(),
+      updatedAt: Number(item.updatedAt) || Date.now()
+    };
+  }
+
+  function normalizeSettings(raw) {
+    var result = defaultSettings();
+    if (!raw || typeof raw !== 'object') return result;
+    result.basePath = typeof raw.basePath === 'string' ? raw.basePath : '';
+    result.rootName = typeof raw.rootName === 'string' ? raw.rootName.slice(0, 80) : '';
+    var seenIds = {};
+    var list = Array.isArray(raw.customTemplates) ? raw.customTemplates : [];
+    result.customTemplates = list.map(function (item) { return normalizeTemplate(item, seenIds); }).filter(Boolean).slice(0, MAX_TEMPLATES);
+    var known = {};
+    allTemplatesFor(result).forEach(function (item) { known[item.id] = true; });
+    result.activeTemplateId = known[raw.activeTemplateId] ? raw.activeTemplateId : 'builtin:frontend';
+    result.defaultTemplateId = known[raw.defaultTemplateId] ? raw.defaultTemplateId : 'builtin:frontend';
+    var active = getTemplateFor(result, result.activeTemplateId);
+    result.template = typeof raw.template === 'string' ? raw.template : (active ? active.template : '');
+    result.recent = Array.isArray(raw.recent) ? raw.recent.filter(function (item) {
+      return item && typeof item.base === 'string' && item.base;
+    }).slice(0, 5).map(function (item) {
+      return {
+        at: Number(item.at) || Date.now(),
+        base: item.base,
+        created: Number(item.created) || 0,
+        existing: Number(item.existing) || 0,
+        errors: Number(item.errors) || 0
+      };
+    }) : [];
+    return result;
+  }
+
+  function allTemplatesFor(source) {
+    return BUILTIN_TEMPLATES
+      .map(function (item) { return { id: item.id, name: item.name, template: item.template, builtin: true }; })
+      .concat(source.customTemplates.map(function (item) {
+        return { id: item.id, name: item.name, template: item.template, builtin: false };
+      }));
+  }
+  function getTemplateFor(source, id) {
+    return allTemplatesFor(source).find(function (item) { return item.id === id; }) || null;
+  }
+
+  function payload() {
+    return {
+      version: 2,
+      basePath: settings.basePath,
+      rootName: settings.rootName,
+      activeTemplateId: settings.activeTemplateId,
+      defaultTemplateId: settings.defaultTemplateId,
+      template: settings.template,
+      customTemplates: settings.customTemplates,
+      recent: settings.recent.slice(0, 5)
+    };
+  }
+  function persistNow() {
+    if (!ready) return;
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    try {
+      vibekit.storage.set(STORAGE_KEY, payload()).catch(function () {});
+    } catch (err) { /* ignore */ }
+  }
+  function persistSoon() {
+    if (!ready) return;
+    els.saveBadge.textContent = '保存中…';
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(function () {
+      persistTimer = null;
+      persistNow();
+      els.saveBadge.textContent = '已自动保存';
+      setTimeout(function () {
+        if (!persistTimer) els.saveBadge.textContent = '自动保存';
+      }, 1200);
+    }, 350);
+  }
+
+  async function loadSettings() {
+    var saved = null;
+    try { saved = await vibekit.storage.get(STORAGE_KEY); } catch (err) { saved = null; }
+    if (saved && typeof saved === 'object' && saved.version === 2) return normalizeSettings(saved);
+    var legacy = null;
+    try { legacy = await vibekit.storage.get(LEGACY_KEY); } catch (err) { legacy = null; }
+    var result = defaultSettings();
+    if (legacy && typeof legacy === 'object') {
+      result.basePath = typeof legacy.basePath === 'string' ? legacy.basePath : '';
+      result.rootName = typeof legacy.rootName === 'string' ? legacy.rootName.slice(0, 80) : '';
+      var legacyTemplate = typeof legacy.template === 'string' ? legacy.template : '';
+      var presetMap = {
+        frontend: 'builtin:frontend',
+        backend: 'builtin:backend',
+        design: 'builtin:design',
+        content: 'builtin:content',
+        empty: 'builtin:blank'
+      };
+      var presetId = legacy.preset && presetMap[legacy.preset];
+      if (presetId) {
+        var preset = getTemplateFor(result, presetId);
+        if (preset && preset.template === legacyTemplate) {
+          result.activeTemplateId = presetId;
+          result.template = legacyTemplate;
+          result.defaultTemplateId = presetId;
+        }
+      }
+      if (!result.customTemplates.length && result.activeTemplateId === 'builtin:frontend' && legacyTemplate && legacyTemplate !== BUILTIN_TEMPLATES[0].template) {
+        var migrated = {
+          id: uid('tpl'),
+          name: '我的模板',
+          template: legacyTemplate,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        result.customTemplates.push(migrated);
+        result.activeTemplateId = migrated.id;
+        result.defaultTemplateId = migrated.id;
+        result.template = legacyTemplate;
+      }
+      result.template = legacyTemplate || result.template;
+      if (legacyTemplate && !presetId) {
+        result.activeTemplateId = result.customTemplates[0] ? result.customTemplates[0].id : 'builtin:frontend';
+        result.template = legacyTemplate;
+      }
+    }
+    try { await vibekit.storage.set(STORAGE_KEY, result); } catch (err) { /* ignore */ }
+    try { await vibekit.storage.delete(LEGACY_KEY); } catch (err) { /* ignore */ }
+    return normalizeSettings(result);
+  }
+
+  function renderTemplateSelect() {
+    var builtins = BUILTIN_TEMPLATES.map(function (item) {
+      return '<option value="' + esc(item.id) + '">' + esc(item.name) + (settings.defaultTemplateId === item.id ? ' · 默认' : '') + '</option>';
+    }).join('');
+    var custom = settings.customTemplates.map(function (item) {
+      return '<option value="' + esc(item.id) + '">' + esc(item.name) + (settings.defaultTemplateId === item.id ? ' · 默认' : '') + '</option>';
+    }).join('');
+    els.templateSelect.innerHTML = '<optgroup label="内置模板">' + builtins + '</optgroup>'
+      + (custom ? '<optgroup label="我的模板">' + custom + '</optgroup>' : '');
+    if (getTemplate(settings.activeTemplateId)) {
+      els.templateSelect.value = settings.activeTemplateId;
+    } else {
+      settings.activeTemplateId = settings.defaultTemplateId;
+      els.templateSelect.value = settings.activeTemplateId;
+    }
+  }
+
+  function renderTemplateBadge() {
+    var tpl = activeTemplate();
+    if (!tpl) return;
+    els.templateBadge.className = 'badge' + (tpl.builtin ? '' : ' accent');
+    els.templateBadge.textContent = tpl.builtin ? '内置 · 只读' : '自定义 · 自动保存';
+    els.templateSelect.title = tpl.builtin
+      ? '编辑内置模板会自动创建一份自定义副本'
+      : '修改会自动保存到模板库';
+  }
+
+  function switchTemplate(id) {
+    var tpl = getTemplate(id);
+    if (!tpl) return;
+    settings.activeTemplateId = id;
+    settings.template = tpl.template;
+    els.template.value = tpl.template;
+    renderTemplateSelect();
+    renderTemplateBadge();
+    resetResult();
+    parseAndRender();
+    persistNow();
+    els.template.focus();
+  }
+
+  function ensureEditable(silent) {
+    var tpl = activeTemplate();
+    if (!tpl || !tpl.builtin) return null;
+    var copy = {
+      id: uid('tpl'),
+      name: uniqueTemplateName(tpl.name + ' 副本'),
+      template: els.template.value,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    settings.customTemplates.unshift(copy);
+    settings.activeTemplateId = copy.id;
+    renderTemplateSelect();
+    renderTemplateBadge();
+    renderLibrary();
+    if (!silent) toast('已从「' + tpl.name + '」创建可编辑副本');
+    return copy;
+  }
+
+  function syncActiveCustom() {
+    var custom = getCustom(settings.activeTemplateId);
+    if (!custom) return;
+    custom.template = settings.template;
+    custom.updatedAt = Date.now();
+  }
+
+  // --- parsing ---
+  function parseTemplate(text) {
+    var result = [];
+    var seen = {};
+    var errors = [];
+    var maxDepth = 0;
+    var wasTruncated = false;
+    var lines = String(text || '').split(/\r?\n/);
+    var stack = [];
+
+    for (var index = 0; index < lines.length; index += 1) {
+      var line = lines[index];
+      if (!line.trim() || /^\s*#/.test(line)) continue;
+      var normalized = line.replace(/\t/g, '  ');
+      var indent = normalized.match(/^\s*/)[0].length;
+      var level = indent > 0 ? Math.ceil(indent / 2) : 0;
+      var content = normalized.trim().replace(/^[-*•]\s+/, '').replace(/[\\/]+$/, '');
+      if (!content) continue;
+      var segments = content.split(/[\\/]+/).filter(Boolean);
+      if (!segments.length) continue;
+      if (segments.some(function (segment) { return segment === '..'; })) {
+        errors.push('第 ' + (index + 1) + ' 行包含 ..');
+        continue;
+      }
+      var invalid = segments.find(function (segment) { return /[<>:"|?*\u0000-\u001f]/.test(segment); });
+      if (invalid) {
+        errors.push('第 ' + (index + 1) + ' 行包含非法字符: ' + invalid);
+        continue;
+      }
+      var prefix = level > 0 ? (stack[level - 1] || []) : [];
+      var current = prefix.slice();
+      for (var s = 0; s < segments.length; s += 1) {
+        current.push(segments[s].trim());
+        var key = current.join('/');
+        if (!seen[key]) {
+          if (result.length >= MAX_NODES) {
+            wasTruncated = true;
+            break;
+          }
+          seen[key] = true;
+          result.push(current.slice());
+          maxDepth = Math.max(maxDepth, current.length);
+        }
+      }
+      stack[level] = current;
+      stack.length = level + 1;
+    }
+
+    return { paths: result, errors: errors, maxDepth: maxDepth, truncated: wasTruncated };
+  }
+
+  function effectiveBase() {
+    var base = els.basePath.value.trim().replace(/[\\/]+$/, '');
+    var root = els.rootName.value.trim().replace(/^[\\/]+|[\\/]+$/g, '');
+    if (!base) return '';
+    if (!root) return base;
+    return base + '\\' + root;
+  }
+
+  function buildTree(pathList) {
+    var root = { name: '', children: {}, segments: [] };
+    pathList.forEach(function (segments) {
+      var current = root;
+      segments.forEach(function (segment, index) {
+        if (!current.children[segment]) {
+          current.children[segment] = { name: segment, segments: segments.slice(0, index + 1), children: {} };
+        }
+        current = current.children[segment];
+      });
+    });
+    return root;
+  }
+  function childEntries(node) {
+    return Object.keys(node.children)
+      .map(function (key) { return node.children[key]; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
+  }
+
+  function renderTree() {
+    if (!paths.length) {
+      els.previewTree.hidden = true;
+      els.emptyPreview.hidden = false;
+      return;
+    }
+    els.previewTree.hidden = false;
+    els.emptyPreview.hidden = true;
+    els.previewTree.innerHTML = renderTreeLevel(buildTree(paths), 0);
+  }
+
+  function renderTreeLevel(node, depth) {
+    var items = childEntries(node);
+    if (!items.length) return '';
+    var inner = '';
+    items.forEach(function (child) {
+      var key = child.segments.join('/').toLowerCase();
+      var isExisting = existingKnown && existingSet[key] === true;
+      var state = existingKnown
+        ? '<span class="node-badge ' + (isExisting ? 'exists' : 'new') + '">' + (isExisting ? '已存在' : '新建') + '</span>'
+        : '';
+      inner += '<li role="treeitem"><div class="tree-row' + (isExisting ? ' exists' : '') + '" title="' + esc(child.segments.join('\\')) + '">'
+        + FOLDER_SVG + '<span class="name">' + esc(child.name) + '</span>' + state + '</div>'
+        + renderTreeLevel(child, depth + 1) + '</li>';
+    });
+    return depth === 0 ? inner : '<ul>' + inner + '</ul>';
+  }
+
+  function renderSummary() {
+    if (!paths.length) {
+      els.previewSummary.innerHTML = '<span class="summary-empty">输入模板后显示预览</span>';
+      return;
+    }
+    var exists = 0;
+    if (existingKnown) {
+      paths.forEach(function (segments) {
+        if (existingSet[segments.join('/').toLowerCase()]) exists += 1;
+      });
+    }
+    var html = '<span class="summary-chip">共 <b>' + paths.length + '</b> 个目录</span>'
+      + '<span class="summary-chip">最大 <b>' + (els.maxDepth.textContent || '0') + '</b> 层</span>';
+    if (existingKnown) {
+      html += '<span class="summary-chip new">新建 <b>' + (paths.length - exists) + '</b></span>'
+        + '<span class="summary-chip exists">已存在 <b>' + exists + '</b></span>';
+    }
+    if (truncated) html += '<span class="summary-chip warn">已截断至 ' + MAX_NODES + ' 个</span>';
+    els.previewSummary.innerHTML = html;
+  }
+
+  function updateStats(parsed) {
+    els.dirCount.textContent = String(parsed.paths.length);
+    els.maxDepth.textContent = String(parsed.maxDepth);
+    els.editorMeta.textContent = parsed.paths.length + ' 个目录 · 最大 ' + parsed.maxDepth + ' 层' + (parsed.truncated ? ' · 已截断' : '');
+    var base = effectiveBase();
+    els.basePreview.textContent = base || '未选择保存位置';
+    els.basePreview.title = base;
+    var parts = base ? base.replace(/\\/g, '/').split('/').filter(Boolean) : [];
+    els.rootPreview.textContent = base ? (els.rootName.value.trim() || (parts.length ? parts[parts.length - 1] : '根目录')) : '根目录';
+    els.rootPreview.title = base || '根目录';
+    els.openBtn.disabled = !base;
+    els.createBtn.disabled = !parsed.paths.length || !els.basePath.value.trim() || parsed.errors.length > 0;
+    els.existingStat.textContent = existingKnown ? '已存在 ' + countExisting() + ' 个' : '磁盘状态 —';
+  }
+
+  function resetExistingState() {
+    existingKnown = false;
+    existingSet = {};
+    scanToken += 1;
+    var hasBase = !!els.basePath.value.trim();
+    els.scanBadge.className = 'badge';
+    els.scanBadge.textContent = hasBase ? '检查中…' : '等待路径';
+  }
+
+  function countExisting() {
+    if (!existingKnown) return 0;
+    var count = 0;
+    paths.forEach(function (segments) {
+      if (existingSet[segments.join('/').toLowerCase()]) count += 1;
+    });
+    return count;
+  }
+
+  function resetResult() {
+    els.resultPanel.className = 'result-panel';
+    els.resultPanel.innerHTML = '';
+  }
+
+  function parseAndRender() {
+    var parsed = parseTemplate(els.template.value);
+    paths = parsed.paths;
+    parsedErrors = parsed.errors;
+    truncated = parsed.truncated;
+    updateStats(parsed);
+    renderTree();
+    renderSummary();
+    if (parsed.errors.length) {
+      els.parseErrors.className = 'parse-errors show';
+      els.parseErrors.innerHTML = '<b>模板有 ' + parsed.errors.length + ' 处问题</b>\n' + parsed.errors.map(esc).join('\n');
+    } else {
+      els.parseErrors.className = 'parse-errors';
+      els.parseErrors.innerHTML = '';
+    }
+    scheduleScan();
+  }
+
+  // --- disk state ---
+  function scheduleScan() {
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(function () {
+      scanTimer = null;
+      scanDesktop();
+    }, 420);
+  }
+
+  async function scanDesktop() {
+    var base = effectiveBase();
+    var token = ++scanToken;
+    if (!base) {
+      existingSet = {};
+      existingKnown = false;
+      els.scanBadge.className = 'badge';
+      els.scanBadge.textContent = '等待路径';
+      els.existingStat.textContent = '磁盘状态 —';
+      renderTree();
+      renderSummary();
+      return;
+    }
+    els.scanBadge.className = 'badge';
+    els.scanBadge.textContent = '检查中…';
+    try {
+      await vibekit.file.list(base);
+      var tree = await vibekit.file.tree(base, { depth: 8, includeFiles: false, maxEntries: 2000 });
+      if (token !== scanToken) return;
+      var set = {};
+      collectExisting(tree, '', set);
+      existingSet = set;
+      existingKnown = true;
+      els.scanBadge.className = 'badge ok';
+      els.scanBadge.textContent = '已同步磁盘';
+    } catch (err) {
+      if (token !== scanToken) return;
+      existingSet = {};
+      existingKnown = false;
+      els.scanBadge.className = 'badge warn';
+      els.scanBadge.textContent = '目标尚未创建';
+    }
+    if (token !== scanToken) return;
+    renderTree();
+    renderSummary();
+    els.existingStat.textContent = existingKnown ? '已存在 ' + countExisting() + ' 个' : '目标尚未创建';
+  }
+
+  function collectExisting(node, parentKey, set) {
+    (node.children || []).forEach(function (child) {
+      if (!child.isDirectory) return;
+      var key = parentKey ? parentKey + '/' + child.name : child.name;
+      set[key.toLowerCase()] = true;
+      collectExisting(child, key, set);
+    });
+  }
+
+  // --- recent runs ---
+  function renderRecent() {
+    if (!settings.recent.length) {
+      els.recentList.innerHTML = '<div class="recent-empty">生成后会保留最近 5 次记录，点击可直接打开目录。</div>';
+      return;
+    }
+    els.recentList.innerHTML = settings.recent.map(function (item, index) {
+      return '<button class="recent-row" type="button" data-recent-index="' + index + '" title="打开 ' + esc(item.base) + '">'
+        + '<span class="recent-dot"></span><span class="recent-main">'
+        + '<span class="recent-path">' + esc(item.base) + '</span>'
+        + '<span class="recent-meta">' + fmtTime(item.at) + ' · 新建 ' + item.created + (item.existing ? ' · 已存在 ' + item.existing : '') + (item.errors ? ' · 失败 ' + item.errors : '') + '</span>'
+        + '</span>' + OPEN_SVG + '</button>';
+    }).join('');
+  }
+
+  // --- templates library ---
+  function templateMeta(item) {
+    var parsed = parseTemplate(item.template);
+    var parts = [parsed.paths.length + ' 个目录', '最大 ' + parsed.maxDepth + ' 层'];
+    if (item.builtin && item.description) parts.push(item.description);
+    if (!item.builtin && item.updatedAt) parts.push('更新于 ' + fmtTime(item.updatedAt));
+    return parts.join(' · ');
+  }
+
+  function renderLibrary() {
+    var builtins = BUILTIN_TEMPLATES.map(function (item) {
+      var isActive = settings.activeTemplateId === item.id;
+      var isDefault = settings.defaultTemplateId === item.id;
+      return '<div class="tpl-row' + (isActive ? ' active' : '') + '" data-template-id="' + esc(item.id) + '">'
+        + '<div class="tpl-mark">' + FOLDER_SVG + '</div>'
+        + '<div class="tpl-main"><div class="tpl-name"><span class="tpl-text">' + esc(item.name) + '</span>'
+        + '<span class="badge">内置</span>' + (isActive ? '<span class="badge accent">使用中</span>' : '') + (isDefault ? '<span class="badge ok">默认</span>' : '') + '</div>'
+        + '<div class="tpl-meta">' + esc(templateMeta({ template: item.template, builtin: true, description: item.description })) + '</div></div>'
+        + '<div class="tpl-actions"><button class="btn tiny" type="button" data-act="use">使用</button>'
+        + (isDefault ? '' : '<button class="icon-btn" type="button" data-act="default" title="设为默认" aria-label="设为默认">' + STAR_SVG + '</button>')
+        + '<button class="icon-btn" type="button" data-act="duplicate" title="复制为我的模板" aria-label="复制为我的模板">' + COPY_SVG + '</button>'
+        + '</div></div>';
+    }).join('');
+
+    var custom = settings.customTemplates.map(function (item) {
+      var isActive = settings.activeTemplateId === item.id;
+      var isDefault = settings.defaultTemplateId === item.id;
+      return '<div class="tpl-row' + (isActive ? ' active' : '') + '" data-template-id="' + esc(item.id) + '">'
+        + '<div class="tpl-mark">' + FOLDER_SVG + '</div>'
+        + '<div class="tpl-main"><div class="tpl-name"><span class="tpl-text">' + esc(item.name) + '</span>'
+        + (isActive ? '<span class="badge accent">使用中</span>' : '') + (isDefault ? '<span class="badge ok">默认</span>' : '') + '</div>'
+        + '<div class="tpl-meta">' + esc(templateMeta({ template: item.template, builtin: false, updatedAt: item.updatedAt })) + '</div></div>'
+        + '<div class="tpl-actions"><button class="btn tiny" type="button" data-act="use">使用</button>'
+        + (isDefault ? '' : '<button class="icon-btn" type="button" data-act="default" title="设为默认" aria-label="设为默认">' + STAR_SVG + '</button>')
+        + '<button class="icon-btn" type="button" data-act="duplicate" title="复制" aria-label="复制">' + COPY_SVG + '</button>'
+        + '<button class="icon-btn" type="button" data-act="rename" title="重命名" aria-label="重命名">' + PENCIL_SVG + '</button>'
+        + '<button class="icon-btn danger" type="button" data-act="delete" title="删除" aria-label="删除">' + TRASH_SVG + '</button>'
+        + '</div></div>';
+    }).join('');
+
+    els.builtinList.innerHTML = builtins;
+    els.customList.innerHTML = custom || '<div class="library-empty">还没有自定义模板，编辑内置模板或点击「新建空白模板」即可创建。</div>';
+  }
+
+  function openLibrary() {
+    renderLibrary();
+    openModal(els.libraryModal);
+  }
+
+  function closeModal(modal) {
+    modal.classList.remove('show');
+  }
+  function openModal(modal) {
+    modal.classList.add('show');
+    setTimeout(function () {
+      var first = modal.querySelector('input, select, button');
+      if (first) first.focus();
+    }, 30);
+  }
+  function topModal() {
+    if (els.confirmModal.classList.contains('show')) return els.confirmModal;
+    if (els.nameModal.classList.contains('show')) return els.nameModal;
+    if (els.libraryModal.classList.contains('show')) return els.libraryModal;
+    return null;
+  }
+
+  function askName(opts) {
+    opts = opts || {};
+    els.nameTitle.textContent = opts.title || '保存模板';
+    els.nameSub.textContent = opts.subtitle || '给模板起一个容易辨认的名字。';
+    els.nameError.textContent = '';
+    els.nameInput.value = opts.initial || '';
+    els.nameInput.classList.remove('invalid');
+    els.nameOkBtn.textContent = opts.okLabel || '保存';
+    openModal(els.nameModal);
+    setTimeout(function () { els.nameInput.focus(); els.nameInput.select(); }, 40);
+    return new Promise(function (resolve) {
+      nameResolve = { resolve: resolve, excludeId: opts.excludeId || null };
+    });
+  }
+  function settleName(value) {
+    closeModal(els.nameModal);
+    var pending = nameResolve;
+    nameResolve = null;
+    if (pending) pending.resolve(value);
+  }
+  function submitName() {
+    if (!nameResolve) return;
+    var name = els.nameInput.value.trim();
+    if (!name) {
+      els.nameError.textContent = '请输入模板名称';
+      els.nameInput.classList.add('invalid');
+      els.nameInput.focus();
+      return;
+    }
+    if (name.length > 40) {
+      els.nameError.textContent = '名称最多 40 个字符';
+      return;
+    }
+    var duplicate = allTemplates().some(function (item) {
+      return item.id !== nameResolve.excludeId && item.name.toLowerCase() === name.toLowerCase();
+    });
+    if (duplicate) {
+      els.nameError.textContent = '已有同名模板，请换一个名字';
+      els.nameInput.classList.add('invalid');
+      els.nameInput.focus();
+      return;
+    }
+    settleName(name);
+  }
+
+  function askConfirm(title, message, okLabel, note, opts) {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    els.confirmOkBtn.textContent = okLabel || '确认';
+    els.confirmOkBtn.className = 'btn ' + (opts && opts.tone === 'primary' ? 'primary' : 'danger');
+    els.confirmNote.textContent = note || '';
+    openModal(els.confirmModal);
+    return new Promise(function (resolve) {
+      confirmResolve = resolve;
+      setTimeout(function () { els.confirmOkBtn.focus(); }, 30);
+    });
+  }
+  function settleConfirm(value) {
+    closeModal(els.confirmModal);
+    var resolve = confirmResolve;
+    confirmResolve = null;
+    if (resolve) resolve(value);
+  }
+
+  function createCustomTemplate(name, template, makeActive) {
+    var item = {
+      id: uid('tpl'),
+      name: uniqueTemplateName(name),
+      template: template,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    settings.customTemplates.unshift(item);
+    if (makeActive !== false) {
+      settings.activeTemplateId = item.id;
+      settings.template = template;
+      els.template.value = template;
+      renderTemplateSelect();
+      renderTemplateBadge();
+    }
+    persistNow();
+    renderLibrary();
+    return item;
+  }
+
+  async function saveAsTemplate() {
+    var current = activeTemplate();
+    var suggested = uniqueTemplateName((current ? current.name : '模板') + ' 副本');
+    var name = await askName({ title: '另存为模板', subtitle: '保存当前编辑器里的内容为新模板。', initial: suggested, okLabel: '保存' });
+    if (!name) { restoreEditorFocus(); return; }
+    var item = createCustomTemplate(name, els.template.value, true);
+    parseAndRender();
+    resetResult();
+    toast('已保存模板「' + item.name + '」');
+    restoreEditorFocus();
+  }
+
+  function restoreEditorFocus() {
+    setTimeout(function () { els.template.focus(); }, 0);
+  }
+
+  function duplicateTemplate(id) {
+    var tpl = getTemplate(id);
+    if (!tpl) return;
+    var item = createCustomTemplate(tpl.name + ' 副本', tpl.template, true);
+    els.template.value = item.template;
+    parseAndRender();
+    resetResult();
+    toast('已复制为「' + item.name + '」');
+  }
+
+  async function renameTemplate(id) {
+    var custom = getCustom(id);
+    if (!custom) return;
+    var name = await askName({ title: '重命名模板', subtitle: '只修改模板名称，不影响目录内容。', initial: custom.name, okLabel: '重命名', excludeId: id });
+    if (!name) return;
+    custom.name = name;
+    custom.updatedAt = Date.now();
+    persistNow();
+    renderLibrary();
+    renderTemplateSelect();
+    toast('已重命名为「' + name + '」');
+  }
+
+  async function deleteTemplate(id) {
+    var custom = getCustom(id);
+    if (!custom) return;
+    var ok = await askConfirm('删除模板', '确定删除「' + custom.name + '」？只删除模板配置，不会删除磁盘上的目录。', '删除', '删除后可以通过提示条撤销。');
+    if (!ok) return;
+    var index = settings.customTemplates.indexOf(custom);
+    var wasActive = settings.activeTemplateId === id;
+    var wasDefault = settings.defaultTemplateId === id;
+    var activeBefore = settings.activeTemplateId;
+    settings.customTemplates.splice(index, 1);
+    if (wasActive) {
+      var nextId = getTemplate(settings.defaultTemplateId) ? settings.defaultTemplateId : 'builtin:frontend';
+      settings.activeTemplateId = nextId;
+      var next = getTemplate(nextId);
+      settings.template = next ? next.template : '';
+      els.template.value = settings.template;
+      renderTemplateBadge();
+      parseAndRender();
+    }
+    if (wasDefault) settings.defaultTemplateId = 'builtin:frontend';
+    persistNow();
+    renderTemplateSelect();
+    renderLibrary();
+    toast('已删除模板「' + custom.name + '」', {
+      action: '撤销',
+      duration: 5000,
+      onAction: function () {
+        settings.customTemplates.splice(Math.min(index, settings.customTemplates.length), 0, custom);
+        settings.activeTemplateId = wasActive ? custom.id : activeBefore;
+        if (wasDefault) settings.defaultTemplateId = custom.id;
+        if (wasActive) {
+          settings.template = custom.template;
+          els.template.value = custom.template;
+        }
+        persistNow();
+        renderTemplateSelect();
+        renderTemplateBadge();
+        renderLibrary();
+        if (wasActive) parseAndRender();
+        toast('已恢复模板「' + custom.name + '」');
+      }
+    });
+  }
+
+  function setDefaultTemplate(id) {
+    var tpl = getTemplate(id);
+    if (!tpl) return;
+    settings.defaultTemplateId = id;
+    persistNow();
+    renderTemplateSelect();
+    renderLibrary();
+    toast('已将「' + tpl.name + '」设为默认模板');
+  }
+
+  // --- import / export ---
+  function isValidImportedTemplate(item) {
+    return item && typeof item === 'object'
+      && typeof item.name === 'string' && item.name.trim().length > 0
+      && typeof item.template === 'string'
+      && item.template.length <= MAX_TEMPLATE_BYTES;
+  }
+
+  async function importTemplates() {
+    try {
+      var path = await vibekit.file.select({ title: '选择模板 JSON', filters: [{ name: 'JSON', extensions: ['json'] }] });
+      if (!path) return;
+      var raw = await vibekit.file.read(path);
+      var data = JSON.parse(raw);
+      var list = Array.isArray(data) ? data : (data && Array.isArray(data.templates) ? data.templates : null);
+      if (!list) throw new Error('文件格式不是模板 JSON');
+      var valid = list.filter(isValidImportedTemplate).slice(0, MAX_TEMPLATES);
+      if (!valid.length) throw new Error('没有找到可用模板');
+      var added = 0;
+      valid.forEach(function (item) {
+        if (settings.customTemplates.length >= MAX_TEMPLATES) return;
+        var created = createCustomTemplate(item.name, item.template, false);
+        added += 1;
+        if (added === 1) {
+          settings.activeTemplateId = created.id;
+          settings.template = created.template;
+          els.template.value = created.template;
+        }
+      });
+      persistNow();
+      renderTemplateSelect();
+      renderTemplateBadge();
+      renderLibrary();
+      parseAndRender();
+      toast(added ? '已导入 ' + added + ' 个模板' : '模板数量已达上限');
+    } catch (err) {
+      toast('导入失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  }
+
+  async function exportTemplates() {
+    if (!settings.customTemplates.length) {
+      toast('还没有自定义模板可导出', { error: true });
+      return;
+    }
+    try {
+      var folder = await vibekit.file.selectFolder();
+      if (!folder) return;
+      var date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      var path = folder.replace(/[\\/]+$/, '') + '\\vibekit-scaffold-templates-' + date + '.json';
+      var data = {
+        app: 'vibekit-dir-scaffold',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        templates: settings.customTemplates.map(function (item) {
+          return { name: item.name, template: item.template };
+        })
+      };
+      await vibekit.file.write(path, JSON.stringify(data, null, 2));
+      toast('已导出到 ' + path);
+    } catch (err) {
+      toast('导出失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  }
+
+  // --- generate / open ---
+  function renderResult(result) {
+    var created = result.created ? result.created.length : 0;
+    var existing = result.existing ? result.existing.length : 0;
+    var errors = result.errors ? result.errors.length : 0;
+    var html = '<div class="result-summary"><strong>生成结果</strong>'
+      + '<span class="badge accent">新建 ' + created + '</span>'
+      + (existing ? '<span class="badge ok">已存在 ' + existing + '</span>' : '')
+      + (errors ? '<span class="badge err">失败 ' + errors + '</span>' : '')
+      + '</div>';
+    if (errors) {
+      html += '<div class="result-errors">' + result.errors.slice(0, 20).map(function (item) {
+        return esc((item.path || '') + ': ' + (item.error || ''));
+      }).join('\n') + '</div>';
+    } else {
+      html += '<div class="result-base">' + esc(result.base || '') + '</div>';
+    }
+    els.resultPanel.innerHTML = html;
+    els.resultPanel.className = 'result-panel show';
+  }
+
+  async function createDirectories() {
+    var parsed = parseTemplate(els.template.value);
+    if (parsed.errors.length) {
+      toast('模板存在错误，请先修正', { error: true });
+      return;
+    }
+    if (!parsed.paths.length) {
+      toast('请先输入至少一个目录', { error: true });
+      return;
+    }
+    var base = effectiveBase();
+    if (!base || !els.basePath.value.trim()) {
+      toast('请选择保存位置', { error: true });
+      return;
+    }
+    var rootInput = els.rootName.value.trim();
+    if (rootInput && /[\\/:*?"<>|]/.test(rootInput)) {
+      els.rootName.classList.add('invalid');
+      els.rootName.focus();
+      toast('根目录名不能包含 \\ / : * ? " < > |', { error: true });
+      return;
+    }
+    els.rootName.classList.remove('invalid');
+    if (!isAbsolutePath(base)) {
+      toast('保存位置需要是完整的绝对路径，例如 D:\\Projects', { error: true });
+      return;
+    }
+    if (parsed.truncated) {
+      var ok = await askConfirm('模板已截断', '模板超过 ' + MAX_NODES + ' 个目录，只会创建前 ' + MAX_NODES + ' 个。继续？', '继续生成', '可以拆分模板后分多次生成。', { tone: 'primary' });
+      if (!ok) return;
+    }
+    els.createBtn.disabled = true;
+    var oldHtml = els.createBtn.innerHTML;
+    els.createBtn.innerHTML = '生成中…';
+    try {
+      var result = await vibekit.file.mkdirs(base, parsed.paths.map(function (item) { return item.join('/'); }));
+      renderResult(result);
+      var created = result.created ? result.created.length : 0;
+      var errors = result.errors ? result.errors.length : 0;
+      settings.recent.unshift({
+        at: Date.now(),
+        base: base,
+        created: created,
+        existing: result.existing ? result.existing.length : 0,
+        errors: errors
+      });
+      settings.recent = settings.recent.slice(0, 5);
+      persistNow();
+      renderRecent();
+      if (created) toast('已创建 ' + created + ' 个目录');
+      else if (errors) toast('生成失败，请查看结果', { error: true });
+      else toast('目录已存在，没有需要新建的内容');
+      setTimeout(scanDesktop, 250);
+    } catch (err) {
+      toast('生成失败: ' + (err && err.message ? err.message : err), { error: true });
+    } finally {
+      els.createBtn.disabled = false;
+      els.createBtn.innerHTML = oldHtml;
+    }
+  }
+
+  async function openDirectory(target) {
+    var path = target || effectiveBase();
+    if (!path) return;
+    try {
+      var error = await vibekit.shell.openPath(path);
+      if (error) toast(error, { error: true });
+    } catch (err) {
+      toast('打开失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  }
+
+  // --- editor behaviors ---
+  function insertAtCursor(text) {
+    var el = els.template;
+    el.focus();
+    var inserted = false;
+    try {
+      inserted = document.execCommand('insertText', false, text);
+    } catch (err) {
+      inserted = false;
+    }
+    if (!inserted) {
+      var start = el.selectionStart;
+      var end = el.selectionEnd;
+      el.setRangeText(text, start, end, 'end');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  function handleTab(event) {
+    var el = els.template;
+    event.preventDefault();
+    var outdent = event.shiftKey;
+    var value = el.value;
+    var start = el.selectionStart;
+    var end = el.selectionEnd;
+    var hasSelection = start !== end;
+    var hasNewline = value.slice(start, end).indexOf('\n') !== -1;
+
+    if (!hasSelection && !outdent) {
+      insertAtCursor('  ');
+      return;
+    }
+
+    var lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    var lineEnd = value.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = value.length;
+    var block = value.slice(lineStart, lineEnd);
+    var lines = block.split('\n');
+    var changed = false;
+    var newLines = lines.map(function (line) {
+      if (outdent) {
+        var match = line.match(/^ {1,2}/);
+        if (match) {
+          changed = true;
+          return line.slice(match[0].length);
+        }
+        return line;
+      }
+      changed = true;
+      return '  ' + line;
+    });
+    if (!changed) return;
+
+    var newBlock = newLines.join('\n');
+    el.setRangeText(newBlock, lineStart, lineEnd, 'select');
+    if (!hasSelection && !hasNewline) {
+      var delta = outdent ? -2 : 2;
+      var caret = clamp(start + delta, lineStart, lineStart + newBlock.length);
+      el.selectionStart = caret;
+      el.selectionEnd = caret;
+    } else {
+      el.selectionStart = lineStart;
+      el.selectionEnd = lineStart + newBlock.length;
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function handleEnter(event) {
+    var el = els.template;
+    if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (el.selectionStart !== el.selectionEnd) return;
+    var value = el.value;
+    var pos = el.selectionStart;
+    var lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+    var indent = value.slice(lineStart, pos).match(/^[ \t]*/)[0];
+    event.preventDefault();
+    insertAtCursor('\n' + indent);
+  }
+
+  function clearTemplate() {
+    var before = {
+      template: els.template.value,
+      activeTemplateId: settings.activeTemplateId
+    };
+    els.template.value = '';
+    var forked = ensureEditable(true);
+    settings.template = '';
+    if (!forked) syncActiveCustom();
+    persistNow();
+    parseAndRender();
+    resetResult();
+    undoClear = { before: before, forkedId: forked ? forked.id : null };
+    toast('模板已清空', {
+      action: '撤销',
+      duration: 5000,
+      onAction: function () {
+        if (!undoClear) return;
+        settings.activeTemplateId = undoClear.before.activeTemplateId;
+        if (undoClear.forkedId) {
+          settings.customTemplates = settings.customTemplates.filter(function (item) { return item.id !== undoClear.forkedId; });
+        }
+        settings.template = undoClear.before.template;
+        els.template.value = undoClear.before.template;
+        syncActiveCustom();
+        persistNow();
+        renderTemplateSelect();
+        renderTemplateBadge();
+        renderLibrary();
+        parseAndRender();
+        undoClear = null;
+        toast('已恢复清空前的模板');
+      }
+    });
+  }
+
+  function onEditorInput() {
+    var forked = ensureEditable();
+    settings.template = els.template.value;
+    if (!forked) syncActiveCustom();
+    persistSoon();
+    resetResult();
+    parseAndRender();
+  }
+
+  // --- events ---
+  els.pickBtn.addEventListener('click', async function () {
+    try {
+      var selected = await vibekit.file.selectFolder();
+      if (!selected) return;
+      els.basePath.value = selected;
+      settings.basePath = selected;
+      persistSoon();
+      resetResult();
+      resetExistingState();
+      parseAndRender();
+    } catch (err) {
+      toast('选择文件夹失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  });
+
+  els.basePath.addEventListener('input', function () {
+    settings.basePath = els.basePath.value;
+    persistSoon();
+    resetResult();
+    resetExistingState();
+    parseAndRender();
+  });
+  els.rootName.addEventListener('input', function () {
+    settings.rootName = els.rootName.value;
+    els.rootName.classList.remove('invalid');
+    persistSoon();
+    resetResult();
+    resetExistingState();
+    parseAndRender();
+  });
+  els.template.addEventListener('input', onEditorInput);
+  els.template.addEventListener('keydown', function (event) {
+    if (event.key === 'Tab') { handleTab(event); return; }
+    if (event.key === 'Enter') { handleEnter(event); }
+  });
+
+  els.templateSelect.addEventListener('change', function () {
+    switchTemplate(els.templateSelect.value);
+  });
+  els.saveAsBtn.addEventListener('click', saveAsTemplate);
+  els.libraryBtn.addEventListener('click', openLibrary);
+  els.clearBtn.addEventListener('click', clearTemplate);
+  els.refreshDesktopBtn.addEventListener('click', scanDesktop);
+  els.openBtn.addEventListener('click', function () { openDirectory(); });
+  els.createBtn.addEventListener('click', createDirectories);
+  els.closeBtn.addEventListener('click', function () {
+    try { vibekit.window.closeCurrent(); } catch (err) { /* closing */ }
+  });
+
+  els.recentList.addEventListener('click', function (event) {
+    var row = event.target.closest('[data-recent-index]');
+    if (!row) return;
+    var item = settings.recent[Number(row.getAttribute('data-recent-index'))];
+    if (item) openDirectory(item.base);
+  });
+
+  // library
+  els.libraryCloseBtn.addEventListener('click', function () { closeModal(els.libraryModal); });
+  els.libraryModal.addEventListener('click', function (event) { if (event.target === els.libraryModal) closeModal(els.libraryModal); });
+  els.newTemplateBtn.addEventListener('click', async function () {
+    var name = await askName({ title: '新建空白模板', subtitle: '创建后可以直接在编辑器中输入结构。', initial: uniqueTemplateName('未命名模板'), okLabel: '创建' });
+    if (!name) return;
+    var item = createCustomTemplate(name, '', true);
+    els.template.value = '';
+    parseAndRender();
+    resetResult();
+    closeModal(els.libraryModal);
+    toast('已创建模板「' + item.name + '」');
+    restoreEditorFocus();
+  });
+  els.importBtn.addEventListener('click', importTemplates);
+  els.exportBtn.addEventListener('click', exportTemplates);
+
+  function onLibraryAction(event) {
+    var button = event.target.closest('[data-act]');
+    if (!button) return;
+    var row = button.closest('[data-template-id]');
+    if (!row) return;
+    var id = row.getAttribute('data-template-id');
+    var action = button.getAttribute('data-act');
+    if (action === 'use') { switchTemplate(id); closeModal(els.libraryModal); return; }
+    if (action === 'default') { setDefaultTemplate(id); return; }
+    if (action === 'duplicate') { duplicateTemplate(id); return; }
+    if (action === 'rename') { renameTemplate(id); return; }
+    if (action === 'delete') { deleteTemplate(id); }
+  }
+  els.builtinList.addEventListener('click', onLibraryAction);
+  els.customList.addEventListener('click', onLibraryAction);
+
+  // name modal
+  els.nameOkBtn.addEventListener('click', submitName);
+  els.nameCloseBtn.addEventListener('click', function () { settleName(null); });
+  els.nameCancelBtn.addEventListener('click', function () { settleName(null); });
+  els.nameInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); submitName(); }
+  });
+  els.nameInput.addEventListener('input', function () {
+    els.nameError.textContent = '';
+    els.nameInput.classList.remove('invalid');
+  });
+  els.nameModal.addEventListener('click', function (event) { if (event.target === els.nameModal) settleName(null); });
+
+  // confirm modal
+  els.confirmOkBtn.addEventListener('click', function () { settleConfirm(true); });
+  els.confirmCancelBtn.addEventListener('click', function () { settleConfirm(false); });
+  els.confirmModal.addEventListener('click', function (event) { if (event.target === els.confirmModal) settleConfirm(false); });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      var modal = topModal();
+      if (!modal) return;
+      if (modal === els.confirmModal) settleConfirm(false);
+      else if (modal === els.nameModal) settleName(null);
+      else closeModal(modal);
+      return;
+    }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      if (!topModal()) {
+        event.preventDefault();
+        createDirectories();
+      }
+      return;
+    }
+    if (event.key === 'Tab') {
+      var active = topModal();
+      if (!active) return;
+      var focusable = active.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!focusable.length) return;
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+
+  // --- boot ---
+  function applySettings() {
+    els.basePath.value = settings.basePath;
+    els.rootName.value = settings.rootName;
+    els.template.value = settings.template;
+    renderTemplateSelect();
+    renderTemplateBadge();
+    renderRecent();
+    resetExistingState();
+    parseAndRender();
+  }
+
+  window.addEventListener('beforeunload', function () {
+    persistNow();
+  });
+
+  async function boot() {
+    els.template.value = BUILTIN_TEMPLATES[0].template;
+    renderTemplateSelect();
+    renderTemplateBadge();
+    renderRecent();
+    parseAndRender();
+    try {
+      settings = await loadSettings();
+    } catch (err) {
+      settings = defaultSettings();
+    }
+    ready = true;
+    applySettings();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

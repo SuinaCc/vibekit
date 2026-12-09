@@ -75,6 +75,12 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
     invoke: (api) => api.system.selectFolder(),
   },
   {
+    method: 'file:selectFolders',
+    permission: 'file-read',
+    bridge: { namespace: 'file', name: 'selectFolders', params: [] },
+    invoke: (api) => api.system.selectFolders(),
+  },
+  {
     method: 'file:readDataUrl',
     permission: 'file-read',
     bridge: { namespace: 'file', name: 'readDataUrl', params: ['path'] },
@@ -109,6 +115,66 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
     permission: 'file-read',
     bridge: { namespace: 'file', name: 'getSize', params: ['path'] },
     invoke: (api, params) => api.system.getDirSize(params.path),
+  },
+  {
+    method: 'file:mkdirs',
+    permission: 'file-write',
+    bridge: { namespace: 'file', name: 'mkdirs', params: ['base', 'paths'] },
+    invoke: (api, params, pluginId) => api.system.createDirectories(params.base, params.paths, pluginId),
+  },
+  {
+    method: 'file:list',
+    permission: 'file-read',
+    bridge: { namespace: 'file', name: 'list', params: ['path'] },
+    invoke: (api, params, pluginId) => api.system.listDirectory(params.path, pluginId),
+  },
+  {
+    method: 'file:tree',
+    permission: 'file-read',
+    bridge: { namespace: 'file', name: 'tree', params: ['path', 'options'] },
+    invoke: (api, params, pluginId) => api.system.readDirectoryTree(params.path, params.options, pluginId),
+  },
+  {
+    method: 'file:move',
+    permission: 'file-write',
+    bridge: { namespace: 'file', name: 'move', params: ['source', 'destination'] },
+    invoke: (api, params, pluginId) => api.system.movePath(params.source, params.destination, pluginId),
+  },
+  {
+    method: 'file:rename',
+    permission: 'file-write',
+    bridge: { namespace: 'file', name: 'rename', params: ['path', 'name'] },
+    invoke: (api, params, pluginId) => api.system.renamePath(params.path, params.name, pluginId),
+  },
+  {
+    method: 'organizer:getState',
+    permission: 'file-read',
+    bridge: { namespace: 'organizer', name: 'getState', params: [] },
+    invoke: (api, _params, pluginId) => api.organizer.getState(pluginId),
+  },
+  {
+    method: 'organizer:setSettings',
+    permission: 'file-write',
+    bridge: { namespace: 'organizer', name: 'setSettings', params: ['settings'] },
+    invoke: (api, params, pluginId) => api.organizer.setSettings(params.settings, pluginId),
+  },
+  {
+    method: 'organizer:preview',
+    permission: 'file-read',
+    bridge: { namespace: 'organizer', name: 'preview', params: ['groupId'] },
+    invoke: (api, params, pluginId) => api.organizer.preview(params.groupId, pluginId),
+  },
+  {
+    method: 'organizer:run',
+    permission: 'file-write',
+    bridge: { namespace: 'organizer', name: 'run', params: ['groupId'] },
+    invoke: (api, params, pluginId) => api.organizer.run(params.groupId, pluginId),
+  },
+  {
+    method: 'organizer:refresh',
+    permission: 'file-read',
+    bridge: { namespace: 'organizer', name: 'refresh', params: ['groupId'] },
+    invoke: (api, params, pluginId) => api.organizer.refresh(params.groupId, pluginId),
   },
   {
     method: 'shell:openPath',
@@ -199,6 +265,24 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
     permission: 'lan',
     bridge: { namespace: 'lan', name: 'cancel', params: ['transferId'] },
     invoke: (api, params) => api.lan.cancel(params.transferId),
+  },
+  {
+    method: 'lan:getPhoneInfo',
+    permission: 'lan',
+    bridge: { namespace: 'lan', name: 'getPhoneInfo', params: [] },
+    invoke: (api) => api.lan.getPhoneInfo(),
+  },
+  {
+    method: 'lan:sharePhoneFiles',
+    permission: 'lan',
+    bridge: { namespace: 'lan', name: 'sharePhoneFiles', params: ['paths'] },
+    invoke: (api, params) => api.lan.sharePhoneFiles(params.paths),
+  },
+  {
+    method: 'lan:clearPhoneFiles',
+    permission: 'lan',
+    bridge: { namespace: 'lan', name: 'clearPhoneFiles', params: [] },
+    invoke: (api) => api.lan.clearPhoneFiles(),
   },
   {
     method: 'aiweb:getSites',
@@ -366,6 +450,11 @@ export const PLUGIN_METHODS: readonly PluginMethod[] = [
     method: 'pomodoro:undoWater',
     bridge: { namespace: 'pomodoro', name: 'undoWater', params: ['amountMl'] },
     invoke: (api, params) => api.pomodoro.undoWater(params.amountMl),
+  },
+  {
+    method: 'pomodoro:undoLastWater',
+    bridge: { namespace: 'pomodoro', name: 'undoLastWater', params: [] },
+    invoke: (api) => api.pomodoro.undoLastWater(),
   },
   {
     method: 'pomodoro:testFire',

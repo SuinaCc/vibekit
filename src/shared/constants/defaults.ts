@@ -32,6 +32,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     deviceName: '',
     discoveryPort: 47631,
     transferPort: 47632,
+    webPort: 47633,
     downloadDir: null,
     trustedDevices: [],
   },

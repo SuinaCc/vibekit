@@ -212,8 +212,22 @@ export default function SearchBar() {
       <div class="search-bg-vignette" />
       <MiniDragStrip class="search-bar-drag-handle" />
       <div class="search-content">
-        <div class="search-header"><span class="search-brand no-drag">VibeKit</span></div>
+        <div class="search-header">
+          <span class="search-brand no-drag">VibeKit</span>
+        </div>
         <SearchInput value={query()} onInput={(q: string) => { setQuery(q); setSelectedIndex(0); }} />
+        {!query().trim() && favorites().length > 0 && (
+          <div class="search-all-row">
+            <button
+              type="button"
+              class="search-show-all no-drag"
+              onClick={() => { setQuery('全部'); setSelectedIndex(0); }}
+              title="查看所有插件"
+            >
+              全部插件
+            </button>
+          </div>
+        )}
         {loading() && <div class="search-results-empty"><p class="text-sm text-text-muted">加载中...</p></div>}
         {!loading() && (
           <SearchResults
@@ -224,6 +238,7 @@ export default function SearchBar() {
             onSelect={openPlugin}
             onHover={setSelectedIndex}
             onContextMenu={handleContextMenu}
+            onShowAll={() => { setQuery('全部'); setSelectedIndex(0); }}
           />
         )}
       </div>

@@ -1,6 +1,6 @@
 import type { PluginMeta } from './plugin';
 import type { PermissionType, PermissionState } from './permissions';
-import type { LanConfig, LanDevice, LanPath } from './lan';
+import type { LanConfig, LanDevice, LanPath, LanPhoneInfo } from './lan';
 import type { AiWebSite, AiWebState } from './aiWeb';
 import type { VoiceConfig, VoiceSessionInfo, VoiceStatus } from './voice';
 import type { InvoiceConfig, InvoiceIndexStatus, InvoicePreview, InvoiceResult, InvoiceTreeScanResult } from './invoice';
@@ -44,6 +44,18 @@ import type {
   AutomationStartResult,
 } from './automation';
 import type { ThemeVars } from '../theme';
+import type {
+  CreateDirectoriesResult,
+  DirectoryEntryInfo,
+  DirectoryTreeOptions,
+  DirectoryTreeNode,
+  MovePathResult,
+  OrganizerPreview,
+  OrganizerRunResult,
+  OrganizerSettings,
+  OrganizerState,
+  RenamePathResult,
+} from './fileTools';
 
 // The full API exposed to renderer via contextBridge
 export interface VibeKitRendererApi {
@@ -78,6 +90,7 @@ export interface VibeKitRendererApi {
     clearClipboardHistory(): Promise<void>;
     readFileAsDataUrl(filePath: string): Promise<string | null>;
     selectFolder(): Promise<string | null>;
+    selectFolders(): Promise<string[]>;
     openPath(filePath: string): Promise<string>;
     importPlugin(): Promise<{ success: boolean; pluginId?: string; error?: string }>;
     showNotification(title: string, body: string): Promise<void>;
@@ -94,6 +107,11 @@ export interface VibeKitRendererApi {
     emptyDir(dirPath: string): Promise<{ success: boolean; freed: number; skipped: number }>;
     scanLargeFiles(threshold: number): Promise<Array<{ name: string; path: string; size: number; danger: string }>>;
     getDirSize(dirPath: string): Promise<{ bytes: number; files: number; error?: string }>;
+    createDirectories(base: string, paths: string[], pluginId: string): Promise<CreateDirectoriesResult>;
+    listDirectory(dirPath: string, pluginId: string): Promise<DirectoryEntryInfo[]>;
+    readDirectoryTree(dirPath: string, options: DirectoryTreeOptions | undefined, pluginId: string): Promise<DirectoryTreeNode>;
+    movePath(source: string, destination: string, pluginId: string): Promise<MovePathResult>;
+    renamePath(filePath: string, newName: string, pluginId: string): Promise<RenamePathResult>;
     // Recorder
     getRecorderSources(): Promise<{ screens: unknown[]; windows: unknown[] }>;
     getRecorderDisplays(): Promise<unknown[]>;
@@ -108,6 +126,13 @@ export interface VibeKitRendererApi {
     saveRecorderChunk(chunk: Uint8Array): Promise<boolean>;
     saveRecorderFinish(mimeType?: string): Promise<string>;
   };
+  organizer: {
+    getState(pluginId: string): Promise<OrganizerState>;
+    setSettings(settings: OrganizerSettings, pluginId: string): Promise<OrganizerState>;
+    preview(groupId: string | undefined, pluginId: string): Promise<OrganizerPreview>;
+    run(groupId: string | undefined, pluginId: string): Promise<OrganizerRunResult>;
+    refresh(groupId: string | undefined, pluginId: string): Promise<OrganizerState>;
+  };
   lan: {
     enable(): Promise<LanConfig>;
     disable(): Promise<void>;
@@ -117,6 +142,9 @@ export interface VibeKitRendererApi {
     pickPaths(mode: 'files' | 'folders'): Promise<LanPath[]>;
     send(deviceId: string, paths: string[]): Promise<{ transferId: string }>;
     cancel(transferId: string): Promise<void>;
+    getPhoneInfo(): Promise<LanPhoneInfo>;
+    sharePhoneFiles(paths: string[]): Promise<LanPhoneInfo>;
+    clearPhoneFiles(): Promise<LanPhoneInfo>;
   };
   aiWeb: {
     getSites(): Promise<AiWebSite[]>;
@@ -148,6 +176,7 @@ export interface VibeKitRendererApi {
     timerAction(action: PomodoroTimerAction, label?: string): Promise<LocalPomodoroState>;
     logWater(amountMl: number): Promise<LocalPomodoroState>;
     undoWater(amountMl: number): Promise<LocalPomodoroState>;
+    undoLastWater(): Promise<LocalPomodoroState>;
     logStand(): Promise<LocalPomodoroState>;
     saveCustomReminder(reminder: Partial<CustomReminder>): Promise<{ state: LocalPomodoroState; id: string }>;
     deleteCustomReminder(id: string): Promise<LocalPomodoroState>;

@@ -1,13 +1,13 @@
 {
   "id": "local.lan-transfer",
   "name": "局域网传文件",
-  "desc": "自动发现局域网设备，选文件/文件夹直接发送，满速传输",
-  "version": "1.0.0",
+  "desc": "自动发现局域网设备，手机扫码互传，选文件/文件夹直接发送",
+  "version": "1.0.1",
   "author": "VibeKit",
   "icon": "assets/icon.svg",
-  "keywords": ["局域网", "传文件", "文件传输", "发送", "LAN", "transfer", "send", "airdrop"],
+  "keywords": ["局域网", "传文件", "文件传输", "发送", "手机", "二维码", "扫码", "LAN", "transfer", "send", "airdrop"],
   "category": "system",
   "permissions": ["lan"],
   "windowWidth": 780,
-  "windowHeight": 680
+  "windowHeight": 780
 }

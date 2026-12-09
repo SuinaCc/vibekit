@@ -26,6 +26,8 @@ import type { NetToolsService } from '../services/NetToolsService';
 import type { SearchMasterService } from '../services/SearchMasterService';
 import type { CompareService } from '../services/CompareService';
 import type { AutomationService } from '../services/AutomationService';
+import type { FileOrganizerService } from '../services/FileOrganizerService';
+import { createDirectories, listDirectory, movePath, readDirectoryTree, renamePath } from '../services/file/fileOps';
 import type { UpdateService } from '../services/UpdateService';
 
 const RECORDER_PLUGIN_ID = 'local.screen-recorder';
@@ -94,6 +96,7 @@ interface IpcDependencies {
   automationService: AutomationService;
   screenTimeService: ScreenTimeService;
   updateService?: UpdateService;
+  fileOrganizerService: FileOrganizerService;
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
@@ -118,6 +121,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     automationService,
     screenTimeService,
     updateService,
+    fileOrganizerService,
   } = deps;
   const assertPluginPermission = (event: IpcMainInvokeEvent, permission: PermissionType): string => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -260,6 +264,18 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     lanService.cancel(transferId);
     return true;
   });
+  ipcMain.handle(IPC.LAN_GET_PHONE_INFO, (event) => {
+    assertLan(event);
+    return lanService.getPhoneInfo();
+  });
+  ipcMain.handle(IPC.LAN_SHARE_PHONE_FILES, (event, paths: string[]) => {
+    assertLan(event);
+    return lanService.sharePhoneFiles(paths);
+  });
+  ipcMain.handle(IPC.LAN_CLEAR_PHONE_FILES, (event) => {
+    assertLan(event);
+    return lanService.clearPhoneFiles();
+  });
 
   // --- AI web quick-open handlers ---
   ipcMain.handle(IPC.AIWEB_GET_SITES, (event) => {
@@ -307,6 +323,10 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IPC.POMODORO_UNDO_WATER, (event, amountMl: unknown) => {
     assertPomodoro(event);
     return pomodoroService.undoWater(amountMl);
+  });
+  ipcMain.handle(IPC.POMODORO_UNDO_LAST_WATER, (event) => {
+    assertPomodoro(event);
+    return pomodoroService.undoLastWater();
   });
   ipcMain.handle(IPC.POMODORO_LOG_STAND, (event) => {
     assertPomodoro(event);
@@ -742,6 +762,48 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     fs.writeFileSync(filePath, data, 'utf-8');
     return true;
   });
+  ipcMain.handle(IPC.SYSTEM_FILE_MKDIRS, (_e, base: string, paths: string[], pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-write');
+    return createDirectories(base, Array.isArray(paths) ? paths : []);
+  });
+  ipcMain.handle(IPC.SYSTEM_FILE_LIST, (_e, dirPath: string, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-read');
+    return listDirectory(dirPath);
+  });
+  ipcMain.handle(IPC.SYSTEM_FILE_TREE, (_e, dirPath: string, options: unknown, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-read');
+    return readDirectoryTree(dirPath, options && typeof options === 'object' ? options : undefined);
+  });
+  ipcMain.handle(IPC.SYSTEM_FILE_MOVE, (_e, source: string, destination: string, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-write');
+    return movePath(source, destination);
+  });
+  ipcMain.handle(IPC.SYSTEM_FILE_RENAME, (_e, filePath: string, newName: string, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-write');
+    return renamePath(filePath, newName);
+  });
+
+  // --- Folder organizer ---
+  ipcMain.handle(IPC.ORGANIZER_GET_STATE, (_e, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-read');
+    return fileOrganizerService.getState();
+  });
+  ipcMain.handle(IPC.ORGANIZER_SET_SETTINGS, (_e, settings: unknown, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-write');
+    return fileOrganizerService.setSettings(settings);
+  });
+  ipcMain.handle(IPC.ORGANIZER_PREVIEW, (_e, groupId: string | undefined, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-read');
+    return fileOrganizerService.preview(groupId);
+  });
+  ipcMain.handle(IPC.ORGANIZER_RUN, (_e, groupId: string | undefined, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-write');
+    return fileOrganizerService.run(groupId);
+  });
+  ipcMain.handle(IPC.ORGANIZER_REFRESH, (_e, groupId: string | undefined, pluginId: string) => {
+    permissionsService.assert(pluginId, 'file-read');
+    return fileOrganizerService.refresh(groupId);
+  });
 
   ipcMain.handle(IPC.SYSTEM_HOTKEY_GET, (_e, action: string) => hotkeyService.getAccelerator(action));
   ipcMain.handle(IPC.SYSTEM_HOTKEY_SET, (_e, action: string, accelerator: string) => {
@@ -757,6 +819,13 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
       ? await dialog.showOpenDialog(win, { properties: ['openDirectory'] })
       : await dialog.showOpenDialog({ properties: ['openDirectory'] });
     return result.canceled ? null : (result.filePaths[0] || null);
+  });
+  ipcMain.handle(IPC.SYSTEM_FILE_SELECT_FOLDERS, async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const result = win
+      ? await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'] })
+      : await dialog.showOpenDialog({ properties: ['openDirectory', 'multiSelections'] });
+    return result.canceled ? [] : result.filePaths;
   });
 
   // Open path in system file manager (Explorer/Finder)

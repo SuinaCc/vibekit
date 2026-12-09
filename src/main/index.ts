@@ -25,6 +25,7 @@ import { CompareService } from './services/CompareService';
 import { AutomationService } from './services/AutomationService';
 import { ScreenTimeService } from './services/ScreenTimeService';
 import { UpdateService } from './services/UpdateService';
+import { FileOrganizerService } from './services/FileOrganizerService';
 import type { UpdateInfo } from '@shared/types/update';
 import { registerIpcHandlers } from './ipc/registerHandlers';
 import { ensureAppDirectories, getPluginsDir, getCacheDir, getBuiltinPluginsDir, getPluginDataDir } from './utils/paths';
@@ -54,6 +55,7 @@ let compareService: CompareService;
 let automationService: AutomationService;
 let screenTimeService: ScreenTimeService;
 let updateService: UpdateService;
+let fileOrganizerService: FileOrganizerService;
 let tray: Tray | null = null;
 /** Latest available update, used to decorate the tray menu. */
 let availableUpdate: UpdateInfo | null = null;
@@ -61,6 +63,12 @@ let availableUpdate: UpdateInfo | null = null;
 const isDev = !app.isPackaged;
 
 app.setName('VibeKit');
+
+// Optional dev-only debugging endpoint, e.g. VIBEKIT_DEBUG_PORT=9226 npm run dev.
+const devDebugPort = process.env.VIBEKIT_DEBUG_PORT;
+if (isDev && devDebugPort && /^\d+$/.test(devDebugPort)) {
+  app.commandLine.appendSwitch('remote-debugging-port', devDebugPort);
+}
 
 // Windows toast notifications need an AppUserModelID that matches the
 // installed Start Menu shortcut. Only packaged builds have that shortcut. In
@@ -644,6 +652,7 @@ app.whenReady().then(async () => {
   compareService = new CompareService();
   automationService = new AutomationService(dataService, netToolsService, windowManager);
   screenTimeService = new ScreenTimeService(dataService);
+  fileOrganizerService = new FileOrganizerService();
 
   // Lightweight update checker: silent GitHub Releases GET, no local data leaves
   // the machine. A new version decorates the tray menu and shows one toast.
@@ -674,6 +683,7 @@ app.whenReady().then(async () => {
   lifecycle.register(() => netToolsService.destroy());
   lifecycle.register(() => automationService.destroy());
   lifecycle.register(() => screenTimeService.destroy());
+  lifecycle.register(() => fileOrganizerService.stop());
   lifecycle.register(() => updateService.destroy());
   lifecycle.register(() => clipboardService.close());
   lifecycle.register(() => dataService.closeAll());
@@ -712,11 +722,13 @@ app.whenReady().then(async () => {
     screenTimeService,
     automationService,
     updateService,
+    fileOrganizerService,
   });
 
   // Scan plugins
   const plugins = await pluginManager.scanPlugins();
   console.log(`已加载 ${plugins.length} 个插件`);
+  fileOrganizerService.start();
 
   // Create tray
   createTray();

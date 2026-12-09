@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --accent: #4f46e5;
+    --accent-ink: #4338ca;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --text: var(--vibekit-text, #ededf2);
+    --text-2: var(--vibekit-text-2, #a6a9b8);
+    --text-3: var(--vibekit-text-3, #71748a);
+    --border: var(--vibekit-border, #2a2d38);
+    --border-strong: var(--vibekit-border-strong, #3a3e4c);
+    --surface: var(--vibekit-surface, #171920);
+    --surface-2: var(--vibekit-surface-2, #1e2029);
+    --solid: var(--vibekit-surface-solid, #101116);
+    --overlay: var(--vibekit-overlay, #191a24);
+    --hover: var(--vibekit-hover, rgba(255,255,255,.06));
+    --shadow: var(--vibekit-shadow, 0 18px 50px rgba(0,0,0,.4));
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --ease: cubic-bezier(.2,0,0,1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: transparent; }
+  body {
+    height: 100vh; padding: 14px; overflow: hidden;
+    color: var(--text);
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 12px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  button, input, select, textarea { font: inherit; }
+  input, textarea { user-select: text; -webkit-user-select: text; }
+  button { color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+  .app { height: 100%; display: flex; flex-direction: column; gap: 12px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-mark {
+    width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .brand h1 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+  .brand p { margin-top: 1px; font-size: 11px; color: var(--text-3); }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .btn {
+    height: 32px; padding: 0 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-2); font-size: 12px; font-weight: 500;
+    transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+  }
+  .btn:hover { background: var(--hover); color: var(--text); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .btn.primary {
+    border-color: transparent; color: #fff; background: var(--accent);
+  }
+  .btn.primary:hover { background: var(--accent-ink); }
+  .btn.primary:disabled { opacity: 1; color: var(--text-3); background: var(--surface-2); border-color: var(--border); }
+  .btn.small { height: 26px; padding: 0 9px; font-size: 11px; }
+  .btn.ghost { border-color: transparent; }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
+  .btn.icon-only { width: 32px; padding: 0; }
+  .btn.close:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--border);
+    color: var(--text-3); font-size: 11px; white-space: nowrap;
+  }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 28%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+  .pill.busy { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+
+  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; }
+  .card {
+    min-height: 0; display: flex; flex-direction: column;
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .sidebar { padding: 12px; gap: 10px; }
+  .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .side-title { font-size: 12px; font-weight: 600; }
+  .side-sub { margin-top: 1px; font-size: 11px; color: var(--text-3); }
+  .group-list { flex: 1; min-height: 0; overflow-y: auto; padding: 1px 0; display: flex; flex-direction: column; gap: 3px; }
+  .group-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px; border-radius: var(--radius-sm); border: 1px solid transparent;
+    cursor: pointer; transition: background .14s var(--ease), border-color .14s var(--ease);
+  }
+  .group-item:hover { background: var(--hover); }
+  .group-item.active { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .group-item.all-item .group-avatar { color: var(--text-2); background: var(--surface-2); }
+  .group-avatar {
+    width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .group-avatar svg { width: 14px; height: 14px; }
+  .group-main { flex: 1; min-width: 0; padding-top: 2px; }
+  .group-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-meta { margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-check { width: 14px; height: 14px; margin-top: 6px; accent-color: var(--accent); flex-shrink: 0; }
+  .group-status { width: 6px; height: 6px; border-radius: 50%; margin-top: 9px; background: var(--text-3); flex-shrink: 0; }
+  .group-status.on { background: var(--ok); }
+  .group-status.error { background: var(--danger); }
+  .empty-side { padding: 24px 10px; text-align: center; color: var(--text-3); font-size: 11px; line-height: 1.7; }
+
+  .side-foot { flex-shrink: 0; border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .watch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .watch-label { font-size: 12px; font-weight: 600; }
+  .watch-desc { margin-top: 1px; font-size: 11px; color: var(--text-3); }
+  .foot-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-3); }
+  .foot-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .switch { position: relative; width: 34px; height: 20px; flex-shrink: 0; display: inline-block; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch i {
+    position: absolute; inset: 0; border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); transition: background .18s var(--ease), border-color .18s var(--ease);
+  }
+  .switch i::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--text-3); transition: transform .18s var(--ease), background .18s var(--ease);
+  }
+  .switch input:checked + i { background: var(--accent); border-color: transparent; }
+  .switch input:checked + i::after { transform: translateX(14px); background: #fff; }
+
+  .workspace { min-width: 0; }
+  .tabs {
+    flex-shrink: 0; display: flex; align-items: center; gap: 2px;
+    padding: 6px 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    position: relative; height: 34px; padding: 0 12px; border: 0; border-radius: 6px 6px 0 0;
+    background: transparent; color: var(--text-3); font-size: 12px; font-weight: 500;
+  }
+  .tab:hover { color: var(--text); background: var(--hover); }
+  .tab.active { color: var(--text); }
+  .tab.active::after {
+    content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px;
+    border-radius: 2px; background: var(--accent);
+  }
+  .tab-spacer { flex: 1; }
+  .workspace-body { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .tab-panel { position: absolute; inset: 0; display: none; overflow-y: auto; }
+  .tab-panel.active { display: block; }
+
+  .overview { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  .group-title { min-width: 0; flex: 1; }
+  .group-name-input {
+    width: 100%; max-width: 420px; height: 30px; padding: 0 6px; margin-left: -6px;
+    border: 1px solid transparent; border-radius: 6px; background: transparent;
+    color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: -.02em; outline: none;
+  }
+  .group-name-input:hover { border-color: var(--border); }
+  .group-name-input:focus { border-color: var(--accent); background: var(--surface-2); }
+  .group-path { margin-top: 2px; font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .group-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .mapping {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) 28px minmax(0, .85fr);
+    align-items: stretch; gap: 10px;
+    padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface-2);
+  }
+  .map-label { font-size: 11px; font-weight: 600; color: var(--text-3); margin-bottom: 7px; }
+  .chips { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+  .source-chip {
+    display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+    padding: 5px 6px 5px 8px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface);
+  }
+  .source-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .source-chip .dot.missing { background: var(--danger); }
+  .source-chip .chip-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .source-chip .chip-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+  .source-chip .chip-path { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .chip-x {
+    width: 20px; height: 20px; border: 0; border-radius: 5px; background: transparent;
+    color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .chip-x:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .chip-x svg { width: 12px; height: 12px; }
+  .chip-add {
+    height: 42px; padding: 0 10px; border-radius: var(--radius-sm);
+    border: 1px dashed var(--border-strong); background: transparent;
+    color: var(--text-3); font-size: 11px;
+  }
+  .chip-add:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .map-arrow { display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .map-arrow svg { width: 18px; height: 18px; }
+  .target-pick {
+    width: 100%; min-height: 42px; display: flex; align-items: center; gap: 8px;
+    padding: 7px 9px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface); text-align: left;
+  }
+  .target-pick:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+  .target-pick svg { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+  .target-pick .target-text { flex: 1; min-width: 0; }
+  .target-pick .target-path { display: block; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .target-pick .target-note { display: block; margin-top: 1px; font-size: 11px; color: var(--text-3); }
+  .target-pick .target-note.missing { color: var(--warn); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat {
+    padding: 10px 11px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .stat-label { font-size: 11px; color: var(--text-3); }
+  .stat-value { margin-top: 3px; font-size: 18px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .stat-note { margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .pane-grid { display: grid; grid-template-columns: minmax(0,1fr) 22px minmax(0,1fr); align-items: stretch; gap: 8px; min-height: 220px; }
+  .pane { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+  .pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .pane-title { font-size: 11px; font-weight: 600; }
+  .pane-sub { font-size: 11px; color: var(--text-3); }
+  .pane-head-actions { display: flex; align-items: center; gap: 4px; }
+  .pane-arrow { display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .pane-arrow svg { width: 16px; height: 16px; }
+  .tree-scroll {
+    flex: 1; min-height: 210px; max-height: 280px; overflow: auto; padding: 6px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Code', monospace;
+    font-size: 11px; line-height: 1.5;
+  }
+  .tree-root { margin-bottom: 8px; }
+  .tree-root:last-child { margin-bottom: 0; }
+  .tree-root-head { display: flex; align-items: center; gap: 6px; padding: 3px 5px; border-radius: 6px; font-weight: 600; }
+  .tree-root-head svg { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+  .tree-root-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-root-path { padding: 0 5px 2px 26px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-meta { margin-left: auto; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 11px; font-weight: 400; color: var(--text-3); white-space: nowrap; padding-left: 8px; }
+  .tree-dir { margin-left: 13px; border-left: 1px solid var(--border); padding-left: 7px; }
+  .tree-dir > summary {
+    display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 5px;
+    border-radius: 5px; cursor: pointer; list-style: none; color: var(--text-2);
+  }
+  .tree-dir > summary::-webkit-details-marker { display: none; }
+  .tree-dir > summary:hover { background: var(--hover); }
+  .tree-dir > summary svg { width: 13px; height: 13px; color: var(--text-3); flex-shrink: 0; }
+  .tree-dir[open] > summary svg { color: var(--accent); }
+  .tree-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-empty { padding: 24px 12px; text-align: center; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 11px; line-height: 1.7; color: var(--text-3); }
+  .tree-empty svg { width: 26px; height: 26px; display: block; margin: 0 auto 6px; opacity: .5; }
+  .skeleton { padding: 16px 12px; color: var(--text-3); font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 11px; }
+  .skeleton span { display: inline-block; width: 7px; height: 7px; margin-right: 3px; border-radius: 50%; background: var(--text-3); animation: pulse 1s infinite; }
+  .skeleton span:nth-child(2) { animation-delay: .15s; }
+  .skeleton span:nth-child(3) { animation-delay: .3s; }
+  @keyframes pulse { 0%,80%,100% { opacity: .25; } 40% { opacity: 1; } }
+
+  .lower-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .sub-card { min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+  .sub-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+  .sub-title { font-size: 12px; font-weight: 600; }
+  .sub-sub { margin-top: 1px; font-size: 11px; color: var(--text-3); }
+  .rule-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rule-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    font-size: 11px; color: var(--text-2);
+  }
+  .rule-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot, var(--accent)); }
+  .rule-chip b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rule-chip.muted { color: var(--text-3); }
+  .empty-inline { font-size: 11px; color: var(--text-3); line-height: 1.7; }
+
+  .activity-list { display: flex; flex-direction: column; gap: 4px; }
+  .activity-row {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px;
+    border-radius: var(--radius-sm); border: 1px solid transparent;
+  }
+  .activity-row:hover { background: var(--hover); border-color: var(--border); }
+  .activity-icon {
+    width: 20px; height: 20px; flex-shrink: 0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .activity-icon.archived { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+  .activity-icon.error { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .activity-main { flex: 1; min-width: 0; }
+  .activity-file { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-target { margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-side { flex-shrink: 0; text-align: right; font-size: 11px; color: var(--text-3); white-space: nowrap; padding-left: 8px; }
+
+  .group-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .group-card {
+    padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface-2); cursor: pointer; transition: border-color .14s var(--ease), background .14s var(--ease);
+  }
+  .group-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .group-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .group-card-name { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .group-card-map { margin-top: 7px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text-2); }
+  .group-card-map span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-card-map .to { color: var(--text-3); }
+  .group-card-stats { margin-top: 9px; display: flex; gap: 14px; font-size: 11px; color: var(--text-3); }
+  .group-card-stats b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .group-card-actions { margin-top: 10px; display: flex; gap: 6px; }
+  .section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .section-title { font-size: 13px; font-weight: 600; }
+  .section-sub { margin-top: 1px; font-size: 11px; color: var(--text-3); line-height: 1.6; }
+
+  .rules-page { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .section { min-width: 0; }
+  .section + .section { margin-top: 0; }
+  .panel {
+    margin-top: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface-2);
+  }
+  .form-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: end; }
+  .form-row + .form-row { margin-top: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field > span { font-size: 11px; font-weight: 600; color: var(--text-3); }
+  input[type="text"], input[type="number"], select {
+    width: 100%; height: 30px; padding: 0 9px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); color: var(--text); font-size: 12px; outline: none;
+    transition: border-color .14s var(--ease), background .14s var(--ease);
+  }
+  input::placeholder { color: var(--text-3); }
+  input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+  select option { background: var(--solid); color: var(--text); }
+  input.invalid { border-color: var(--danger); }
+  .inline-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); height: 30px; }
+  .inline-check input { width: 14px; height: 14px; accent-color: var(--accent); }
+
+  .rules-head, .rule-row {
+    display: grid; grid-template-columns: 10px minmax(80px,1.05fr) minmax(80px,.95fr) 52px minmax(110px,1.35fr) 34px 28px;
+    gap: 7px; align-items: center;
+  }
+  .rules-head { padding: 0 8px 6px; font-size: 11px; color: var(--text-3); }
+  .rules-list { display: flex; flex-direction: column; gap: 4px; }
+  .rule-row { padding: 5px 8px; border-radius: 7px; border: 1px solid transparent; }
+  .rule-row:hover { border-color: var(--border); background: var(--surface); }
+  .rule-row .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--accent)); }
+  .rule-row input[type="text"] { height: 28px; font-size: 11px; }
+  .rule-count { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .rule-ext { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+  .icon-mini {
+    width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent;
+    color: var(--text-3); display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-mini:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .icon-mini svg { width: 13px; height: 13px; }
+  .rule-hint { margin-top: 6px; font-size: 11px; color: var(--danger); display: none; }
+  .rule-hint.show { display: block; }
+  .archive-grid { display: grid; grid-template-columns: 120px 100px minmax(0,1fr); gap: 10px; align-items: end; }
+  .hint { grid-column: 1 / -1; font-size: 11px; color: var(--text-3); line-height: 1.6; }
+
+  .activity-page { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .filter-row { display: flex; align-items: center; gap: 6px; }
+  .filter-chip {
+    height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: transparent; color: var(--text-3); font-size: 11px;
+  }
+  .filter-chip.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .activity-page .activity-list { gap: 5px; }
+  .activity-page .activity-row { padding: 8px 9px; border-color: var(--border); background: var(--surface); }
+
+  .empty-page { padding: 56px 20px; text-align: center; color: var(--text-3); }
+  .empty-page > svg { width: 34px; height: 34px; margin-bottom: 10px; opacity: .45; }
+  /* The empty-state illustration rule must not resize icons inside action buttons. */
+  .empty-page .btn svg { width: 15px; height: 15px; margin: 0; opacity: 1; }
+  .empty-title { font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .empty-desc { max-width: 380px; margin: 4px auto 0; font-size: 11px; line-height: 1.7; }
+  .empty-actions { margin-top: 14px; display: flex; justify-content: center; gap: 8px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(6,7,12,.6); backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn .14s var(--ease); }
+  .modal {
+    width: min(880px, 100%); max-height: 84vh; display: flex; flex-direction: column;
+    border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+    background: var(--overlay); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .modal.narrow { width: min(560px, 100%); }
+  .modal.tiny { width: min(400px, 100%); }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 15px; border-bottom: 1px solid var(--border); }
+  .modal-title { font-size: 14px; font-weight: 600; }
+  .modal-sub { margin-top: 2px; font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .modal-body { min-height: 0; overflow-y: auto; padding: 13px 15px; }
+  .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 15px; border-top: 1px solid var(--border); }
+  .modal-foot-note { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .modal-foot-actions { display: flex; gap: 7px; flex-shrink: 0; }
+
+  .preview-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; font-size: 11.5px; color: var(--text-2); }
+  .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .badge.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+  .badge.err { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .preview-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .preview-table th { text-align: left; color: var(--text-3); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--border); }
+  .preview-table td { padding: 7px 6px; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent); vertical-align: top; }
+  .preview-table tr:last-child td { border-bottom: 0; }
+  .preview-file { font-weight: 600; word-break: break-all; }
+  .preview-target { color: var(--text-2); word-break: break-all; }
+  .preview-source { color: var(--text-3); font-size: 11px; line-height: 1.4; word-break: break-all; }
+  .preview-rule { color: var(--accent); white-space: nowrap; }
+  .preview-errors { margin-top: 10px; padding: 8px 9px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .preview-more { padding: 9px 6px 0; font-size: 11px; color: var(--text-3); }
+
+  .group-form { display: flex; flex-direction: column; gap: 12px; }
+  .draft-sources { display: flex; flex-direction: column; gap: 5px; }
+  .draft-source {
+    display: flex; align-items: center; gap: 8px; padding: 7px 8px;
+    border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+  }
+  .draft-source .path { flex: 1; min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .draft-source .name { font-weight: 600; margin-right: 6px; }
+  .draft-add { display: flex; gap: 7px; }
+  .draft-add .hint { flex: 1; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; z-index: 100;
+    display: flex; align-items: center; gap: 12px;
+    max-width: 72vw; padding: 9px 12px 9px 15px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: var(--overlay); color: var(--text);
+    box-shadow: var(--shadow); font-size: 11.5px;
+    opacity: 0; pointer-events: none; transform: translate(-50%, 8px);
+    transition: opacity .16s var(--ease), transform .2s var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast.err { color: var(--danger); }
+  .toast-action { height: 24px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 5px; background: transparent; color: var(--accent); font-size: 11px; font-weight: 600; }
+  .toast-action:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (max-width: 980px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lower-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 215px minmax(0,1fr); }
+    .pane-grid { grid-template-columns: 1fr; }
+    .pane-arrow { display: none; }
+    .mapping { grid-template-columns: 1fr; }
+    .map-arrow { display: none; }
+    .rules-head, .rule-row { grid-template-columns: 9px minmax(70px,1fr) minmax(70px,1fr) 44px minmax(90px,1.2fr) 30px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/>
+          <path d="M7 15.5h4M8.5 14v3M14.5 14.5h3.5M16.2 12.8v3.4" opacity=".75"/>
+        </svg>
+      </div>
+      <div>
+        <h1>文件整理助手</h1>
+        <p>多个源文件夹 → 一个目标文件夹 · 自动分类 / 重命名 / 归档</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" id="watchPill"><span class="dot"></span><span id="watchText">未启用</span></span>
+      <button class="btn primary" id="runBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M4 12h6M4 17h5"/><path d="m15 14 2 2 4-5"/></svg>
+        预览并整理
+      </button>
+      <button class="btn icon-only close" id="closeBtn" type="button" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="card sidebar">
+      <div class="side-head">
+        <div>
+          <div class="side-title">分组</div>
+          <div class="side-sub" id="groupCountText">0 个</div>
+        </div>
+        <button class="btn small" id="newGroupBtn" type="button">+ 新建</button>
+      </div>
+      <div class="group-list" id="groupList" role="listbox" aria-label="整理分组"></div>
+      <div class="side-foot">
+        <div class="watch-row">
+          <div>
+            <div class="watch-label">自动整理</div>
+            <div class="watch-desc" id="watchDesc">开启后后台持续监视</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="watchToggle"><i></i></label>
+        </div>
+        <div class="foot-meta">
+          <span id="saveState">配置已加载</span>
+          <span id="lastRunText">尚未运行</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="card workspace">
+      <div class="tabs" id="tabs" role="tablist" aria-label="整理视图">
+        <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="overview">概览</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="rules">规则</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="activity">运行记录</button>
+        <span class="tab-spacer"></span>
+        <button class="btn small ghost" id="refreshBtn" type="button">刷新</button>
+      </div>
+      <div class="workspace-body">
+        <section class="tab-panel active" id="tab-overview" role="tabpanel" aria-label="概览">
+          <div class="skeleton" style="padding:32px 20px"><span></span><span></span><span></span> 正在读取分组与目录…</div>
+        </section>
+        <section class="tab-panel" id="tab-rules" role="tabpanel" aria-label="规则"></section>
+        <section class="tab-panel" id="tab-activity" role="tabpanel" aria-label="运行记录"></section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="previewTitle">整理预览</div>
+        <div class="modal-sub" id="previewScope">全部分组</div>
+      </div>
+      <button class="btn small ghost" id="closePreviewBtn" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-summary" id="previewSummary"></div>
+      <div id="previewBody"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-foot-note">确认后立即移动；重名文件自动追加序号，不覆盖原文件。</span>
+      <div class="modal-foot-actions">
+        <button class="btn" id="cancelRunBtn" type="button">取消</button>
+        <button class="btn primary" id="confirmRunBtn" type="button">执行整理</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="groupModal" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="groupModalTitle">新建分组</div>
+        <div class="modal-sub">一组源文件夹对应一个目标文件夹，规则在分组内单独配置。</div>
+      </div>
+      <button class="btn small ghost" id="groupCloseBtn" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="group-form">
+        <label class="field">
+          <span>分组名称</span>
+          <input type="text" id="groupNameInput" maxlength="40" placeholder="例如 下载整理" spellcheck="false">
+        </label>
+        <div class="field">
+          <span>源文件夹</span>
+          <div class="draft-sources" id="groupSourceList"></div>
+          <div class="draft-add" style="margin-top:6px">
+            <button class="btn small" id="groupAddSourceBtn" type="button">+ 添加源文件夹</button>
+            <span class="hint" style="grid-column:auto">可一次选择多个，或把文件夹拖到窗口。</span>
+          </div>
+        </div>
+        <label class="field">
+          <span>目标文件夹</span>
+          <div class="draft-add">
+            <input type="text" id="groupTargetInput" placeholder="选择或输入目标文件夹绝对路径" spellcheck="false" style="flex:1">
+            <button class="btn small" id="groupPickTargetBtn" type="button">选择</button>
+          </div>
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="groupDeleteBtn" type="button">删除分组</button>
+      <div class="modal-foot-actions">
+        <button class="btn" id="groupCancelBtn" type="button">取消</button>
+        <button class="btn primary" id="groupSaveBtn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal tiny">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="confirmTitle">确认</div>
+        <div class="modal-sub" id="confirmMessage"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-foot-note">此操作可以撤销。</span>
+      <div class="modal-foot-actions">
+        <button class="btn" id="confirmCancelBtn" type="button">取消</button>
+        <button class="btn danger" id="confirmOkBtn" type="button">删除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app://__vibekit__/bridge.js?pluginId=local.file-organizer"></script>
+<script>
+(function () {
+  'use strict';
+
+  var UI_KEY = 'organizer.ui.v2';
+  var RULE_COLORS = ['#4f46e5', '#16a34a', '#d97706', '#dc2626', '#0284c7', '#7c3aed', '#0d9488'];
+  var DEFAULT_ARCHIVE = { enabled: false, afterDays: 30, folder: '_Archive' };
+  var DEFAULT_RULES = [
+    { id: 'images', name: '图片', folder: '图片', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'raw'], enabled: true },
+    { id: 'documents', name: '文档', folder: '文档', extensions: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'rtf', 'csv', 'epub'], enabled: true },
+    { id: 'videos', name: '视频', folder: '视频', extensions: ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v'], enabled: true },
+    { id: 'audio', name: '音频', folder: '音频', extensions: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'wma'], enabled: true },
+    { id: 'archives', name: '压缩包', folder: '压缩包', extensions: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'], enabled: true },
+    { id: 'installers', name: '安装包', folder: '安装包', extensions: ['exe', 'msi', 'apk', 'dmg', 'pkg', 'deb', 'appimage'], enabled: true },
+    { id: 'code', name: '代码', folder: '代码', extensions: ['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'java', 'go', 'rs', 'c', 'cpp', 'h', 'hpp', 'json', 'yaml', 'yml', 'html', 'css', 'scss', 'sh', 'ps1'], enabled: true }
+  ];
+
+  var FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/></svg>';
+  var ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 7l5 5-5 5"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  var TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 7h14M9 7V4.5h6V7M8 7l.8 12h6.4L16 7"/></svg>';
+  var PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  var EMPTY_FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19V7.5Z"/><path d="M9 13h6M12 10v6"/></svg>';
+
+  var state = null;
+  var selectedGroupId = null;
+  var activeTab = 'overview';
+  var activityFilter = 'all';
+  var saveTimer = null;
+  var saving = false;
+  var editRevision = 0;
+  var treeToken = 0;
+  var toastTimer = null;
+  var previewScopeId = null;
+  var groupDraft = null;
+  var undoStack = [];
+  var confirmResolve = null;
+  var expanded = {};
+
+  var els = {
+    watchPill: document.getElementById('watchPill'),
+    watchText: document.getElementById('watchText'),
+    runBtn: document.getElementById('runBtn'),
+    closeBtn: document.getElementById('closeBtn'),
+    newGroupBtn: document.getElementById('newGroupBtn'),
+    groupList: document.getElementById('groupList'),
+    groupCountText: document.getElementById('groupCountText'),
+    watchToggle: document.getElementById('watchToggle'),
+    watchDesc: document.getElementById('watchDesc'),
+    saveState: document.getElementById('saveState'),
+    lastRunText: document.getElementById('lastRunText'),
+    tabs: document.getElementById('tabs'),
+    refreshBtn: document.getElementById('refreshBtn'),
+    tabOverview: document.getElementById('tab-overview'),
+    tabRules: document.getElementById('tab-rules'),
+    tabActivity: document.getElementById('tab-activity'),
+    previewModal: document.getElementById('previewModal'),
+    previewScope: document.getElementById('previewScope'),
+    previewSummary: document.getElementById('previewSummary'),
+    previewBody: document.getElementById('previewBody'),
+    closePreviewBtn: document.getElementById('closePreviewBtn'),
+    cancelRunBtn: document.getElementById('cancelRunBtn'),
+    confirmRunBtn: document.getElementById('confirmRunBtn'),
+    groupModal: document.getElementById('groupModal'),
+    groupModalTitle: document.getElementById('groupModalTitle'),
+    groupNameInput: document.getElementById('groupNameInput'),
+    groupSourceList: document.getElementById('groupSourceList'),
+    groupTargetInput: document.getElementById('groupTargetInput'),
+    groupAddSourceBtn: document.getElementById('groupAddSourceBtn'),
+    groupPickTargetBtn: document.getElementById('groupPickTargetBtn'),
+    groupCloseBtn: document.getElementById('groupCloseBtn'),
+    groupCancelBtn: document.getElementById('groupCancelBtn'),
+    groupSaveBtn: document.getElementById('groupSaveBtn'),
+    groupDeleteBtn: document.getElementById('groupDeleteBtn'),
+    confirmModal: document.getElementById('confirmModal'),
+    confirmTitle: document.getElementById('confirmTitle'),
+    confirmMessage: document.getElementById('confirmMessage'),
+    confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+    confirmOkBtn: document.getElementById('confirmOkBtn'),
+    toast: document.getElementById('toast')
+  };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function baseName(value) {
+    var parts = String(value || '').replace(/\\/g, '/').split('/').filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : String(value || '');
+  }
+  function dirOf(value) {
+    var normalized = String(value || '').replace(/[\\/]+$/, '');
+    var index = Math.max(normalized.lastIndexOf('\\'), normalized.lastIndexOf('/'));
+    return index > 0 ? normalized.slice(0, index) : normalized;
+  }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function uid(prefix) { return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
+  function cloneRules() {
+    return DEFAULT_RULES.map(function (rule) {
+      return { id: rule.id + '-' + Math.random().toString(36).slice(2, 5), name: rule.name, folder: rule.folder, extensions: rule.extensions.slice(), enabled: true };
+    });
+  }
+  function fmtBytes(bytes) {
+    var n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function parseExtensions(value) {
+    var seen = {};
+    return String(value || '').split(/[,，\s]+/).map(function (item) {
+      return item.trim().replace(/^\./, '').toLowerCase();
+    }).filter(function (item) {
+      if (!item || !/^[a-z0-9][a-z0-9+_-]{0,15}$/i.test(item) || seen[item]) return false;
+      seen[item] = true;
+      return true;
+    });
+  }
+  function invalidFolder(value) {
+    var raw = String(value || '').trim();
+    if (!raw) return true;
+    if (/^[a-zA-Z]:[\\/]/.test(raw) || raw.charAt(0) === '\\' || raw.charAt(0) === '/') return true;
+    var segments = raw.replace(/\\/g, '/').split('/').filter(Boolean);
+    if (!segments.length || segments.indexOf('..') !== -1) return true;
+    return /[<>:"|?*\u0000-\u001f]/.test(raw);
+  }
+  function isAbsolutePath(value) {
+    return /^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value) || /^\//.test(value);
+  }
+
+  function toast(message, opts) {
+    opts = opts || {};
+    els.toast.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = message;
+    els.toast.appendChild(text);
+    if (opts.action && typeof opts.onAction === 'function') {
+      var action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'toast-action';
+      action.textContent = opts.action;
+      action.addEventListener('click', function () {
+        hideToast();
+        opts.onAction();
+      });
+      els.toast.appendChild(action);
+    }
+    els.toast.className = 'toast show' + (opts.error ? ' err' : '');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, opts.duration || 3200);
+  }
+  function hideToast() {
+    els.toast.className = 'toast';
+  }
+
+  function currentGroup() {
+    if (!state || !selectedGroupId) return null;
+    return state.settings.groups.find(function (group) { return group.id === selectedGroupId; }) || null;
+  }
+  function groupState(id) {
+    if (!state) return null;
+    return state.groups.find(function (group) { return group.id === id; }) || null;
+  }
+  function aggregateAll() {
+    var result = { files: 0, size: 0, sources: 0, watching: 0, targetExists: 0 };
+    if (!state) return result;
+    state.groups.forEach(function (group) {
+      result.files += group.fileCount;
+      result.size += group.totalSize;
+      result.sources += group.sources.length;
+      if (group.targetExists) result.targetExists += 1;
+      group.sources.forEach(function (source) { if (source.watching) result.watching += 1; });
+    });
+    return result;
+  }
+  function categoriesOf(groupStateValue) {
+    var map = {};
+    if (groupStateValue) {
+      (groupStateValue.categories || []).forEach(function (category) { map[category.name] = category; });
+    }
+    return map;
+  }
+
+  function setSaveState(text) { els.saveState.textContent = text; }
+
+  function scheduleSave() {
+    editRevision += 1;
+    if (saveTimer) clearTimeout(saveTimer);
+    setSaveState('保存中…');
+    saveTimer = setTimeout(function () {
+      saveTimer = null;
+      saveSettings();
+    }, 450);
+  }
+
+  function settingsError() {
+    if (!state) return '尚未加载';
+    for (var i = 0; i < state.settings.groups.length; i += 1) {
+      var group = state.settings.groups[i];
+      if (!String(group.name || '').trim()) return '分组名称不能为空';
+      for (var j = 0; j < group.rules.length; j += 1) {
+        var rule = group.rules[j];
+        if (!String(rule.name || '').trim()) return '规则名称不能为空';
+        if (!rule.extensions.length) return '规则「' + (rule.name || '未命名') + '」缺少扩展名';
+        if (invalidFolder(rule.folder)) return '规则「' + (rule.name || '未命名') + '」的目标文件夹无效';
+      }
+    }
+    return '';
+  }
+
+  async function saveSettings(opts) {
+    opts = opts || {};
+    if (!state) return false;
+    var problem = settingsError();
+    if (problem) {
+      setSaveState(problem);
+      if (!opts.silent) toast(problem, { error: true });
+      return false;
+    }
+    saving = true;
+    setSaveState('保存中…');
+    editRevision += 1;
+    var sentRevision = editRevision;
+    var payload = JSON.parse(JSON.stringify(state.settings));
+    try {
+      var next = await vibekit.organizer.setSettings(payload);
+      if (editRevision === sentRevision) state = next;
+      renderHeader();
+      renderGroupList();
+      if (!opts.noRender) {
+        if (activeTab === 'overview' && !focusInside(els.tabOverview)) renderOverview();
+        if (activeTab === 'rules' && !focusInside(els.tabRules)) renderRules();
+        if (activeTab === 'activity') renderActivity();
+      }
+      setSaveState('已保存');
+      setTimeout(function () { if (!saveTimer && !saving) setSaveState('配置已加载'); }, 1400);
+      return true;
+    } catch (err) {
+      setSaveState('保存失败');
+      toast('保存失败: ' + (err && err.message ? err.message : err), { error: true });
+      return false;
+    } finally {
+      saving = false;
+    }
+  }
+
+  function focusInside(element) {
+    var active = document.activeElement;
+    return !!(active && element && element.contains(active) && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(active.tagName));
+  }
+
+  function persistUi() {
+    try {
+      vibekit.storage.set(UI_KEY, {
+        selectedGroupId: selectedGroupId || 'all',
+        activeTab: activeTab
+      }).catch(function () {});
+    } catch (err) { /* ignore */ }
+  }
+
+  function renderHeader() {
+    if (!state) return;
+    var watching = state.watching;
+    els.watchPill.className = 'pill' + (state.pending ? ' busy' : watching ? ' on' : '');
+    els.watchText.textContent = state.pending ? '整理中…' : watching ? '后台监视中' : '未启用';
+    els.watchToggle.checked = !!state.settings.watching;
+    els.watchDesc.textContent = watching ? '后台持续监视已开启' : '开启后后台持续监视';
+    els.lastRunText.textContent = state.lastRunAt ? '上次 ' + fmtTime(state.lastRunAt) : '尚未运行';
+    els.groupCountText.textContent = state.settings.groups.length + ' 个分组';
+    els.runBtn.disabled = !state.settings.groups.length;
+  }
+
+  function renderGroupList() {
+    if (!state) return;
+    var groups = state.settings.groups;
+    var all = aggregateAll();
+    var html = '<div class="group-item all-item' + (!selectedGroupId ? ' active' : '') + '" role="option" tabindex="0" aria-selected="' + (!selectedGroupId) + '" data-group-id="">'
+      + '<div class="group-avatar">' + FOLDER_SVG + '</div>'
+      + '<div class="group-main"><div class="group-name">全部分组</div><div class="group-meta">' + all.files + ' 文件 · ' + fmtBytes(all.size) + '</div></div>'
+      + '</div>';
+
+    if (!groups.length) {
+      html += '<div class="empty-side">还没有分组<br>点击右上角「+ 新建」开始</div>';
+    } else {
+      groups.forEach(function (group) {
+        var gstate = groupState(group.id);
+        var active = selectedGroupId === group.id;
+        var statusClass = !group.enabled ? '' : (gstate && gstate.lastError) ? 'error' : (gstate && gstate.sources.some(function (s) { return s.watching; })) ? 'on' : '';
+        html += '<div class="group-item' + (active ? ' active' : '') + '" role="option" tabindex="0" aria-selected="' + active + '" data-group-id="' + esc(group.id) + '">'
+          + '<input class="group-check" type="checkbox" data-act="toggle-group" data-group-id="' + esc(group.id) + '"' + (group.enabled ? ' checked' : '') + ' aria-label="启用分组">'
+          + '<div class="group-main"><div class="group-name" title="' + esc(group.name) + '">' + esc(group.name) + '</div>'
+          + '<div class="group-meta" title="' + esc(group.targetRoot) + '">' + group.sources.length + ' 源 → ' + esc(baseName(group.targetRoot)) + '</div></div>'
+          + '<span class="group-status ' + statusClass + '"></span></div>';
+      });
+    }
+    els.groupList.innerHTML = html;
+  }
+
+  function statBox(label, value, note) {
+    return '<div class="stat"><div class="stat-label">' + esc(label) + '</div><div class="stat-value">' + esc(value) + '</div><div class="stat-note">' + esc(note) + '</div></div>';
+  }
+
+  function renderOverview() {
+    if (!state) return;
+    if (!state.settings.groups.length) {
+      els.tabOverview.innerHTML = '<div class="empty-page">' + EMPTY_FOLDER_SVG
+        + '<div class="empty-title">先建一个整理分组</div>'
+        + '<div class="empty-desc">一个分组 = 多个源文件夹 + 一个目标文件夹。添加后，这里会直接显示源和目标的目录树。</div>'
+        + '<div class="empty-actions"><button class="btn primary" type="button" data-act="new-group">' + PLUS_SVG + '新建分组</button></div></div>';
+      return;
+    }
+    if (!selectedGroupId) {
+      els.tabOverview.innerHTML = renderAllOverview();
+      renderAllGroupRecent();
+      return;
+    }
+    var group = currentGroup();
+    if (!group) return;
+    var gstate = groupState(group.id);
+    var targetExists = gstate && gstate.targetExists;
+    var missingSources = gstate ? gstate.sources.filter(function (source) { return !source.exists; }).length : 0;
+    var sourceChips = group.sources.map(function (source) {
+      var sourceState = gstate && gstate.sources.find(function (item) { return item.path.toLowerCase() === source.toLowerCase(); });
+      return '<span class="source-chip" title="' + esc(source) + '">'
+        + '<span class="dot' + (sourceState && !sourceState.exists ? ' missing' : '') + '"></span>'
+        + '<span class="chip-text"><span class="chip-name">' + esc(baseName(source)) + '</span>'
+        + '<span class="chip-path">' + esc(source) + '</span></span>'
+        + '<button class="chip-x" type="button" data-act="remove-source" data-source="' + esc(source) + '" title="移除源文件夹" aria-label="移除源文件夹">' + X_SVG + '</button></span>';
+    }).join('');
+
+    els.tabOverview.innerHTML = '<div class="overview">'
+      + '<div class="group-head"><div class="group-title">'
+      + '<input class="group-name-input" data-group-field="name" value="' + esc(group.name) + '" maxlength="40" aria-label="分组名称" spellcheck="false">'
+      + '<div class="group-path" title="' + esc(group.targetRoot) + '">' + esc(group.targetRoot) + '</div></div>'
+      + '<div class="group-actions"><button class="btn small" type="button" data-act="edit-group">编辑分组</button>'
+      + '<button class="btn small" type="button" data-act="run-group">整理此分组</button></div></div>'
+      + '<div class="mapping">'
+      + '<div><div class="map-label">源文件夹 · ' + group.sources.length + (missingSources ? ' · ' + missingSources + ' 个不可用' : '') + '</div><div class="chips">' + sourceChips
+      + '<button class="chip-add" type="button" data-act="add-source">+ 添加源</button></div></div>'
+      + '<div class="map-arrow">' + ARROW_SVG + '</div>'
+      + '<div><div class="map-label">目标文件夹</div>'
+      + '<button class="target-pick" type="button" data-act="pick-target" title="点击更换目标文件夹">'
+      + FOLDER_SVG + '<span class="target-text"><span class="target-path">' + esc(group.targetRoot) + '</span>'
+      + '<span class="target-note' + (targetExists ? '' : ' missing') + '">' + (targetExists ? '目标目录已存在' : '尚未创建，首次整理时自动创建') + '</span></span></button></div>'
+      + '</div>'
+      + '<div class="stats-grid">'
+      + statBox('文件总数', (gstate ? gstate.fileCount : 0).toLocaleString(), selectedGroupId ? '当前分组所有源' : '全部启用分组')
+      + statBox('占用空间', fmtBytes(gstate ? gstate.totalSize : 0), '递归统计源文件夹')
+      + statBox('规则', (group.rules.length + (group.archive.enabled ? 1 : 0)), group.archive.enabled ? '含归档规则' : '按扩展名匹配')
+      + statBox('最近扫描', gstate && gstate.lastScanAt ? fmtTime(gstate.lastScanAt) : '—', gstate && gstate.lastError ? gstate.lastError : '目录状态正常')
+      + '</div>'
+      + '<div class="pane-grid" id="paneGrid">'
+      + '<section class="pane"><div class="pane-head"><span class="pane-title">源目录</span><div class="pane-head-actions"><button class="btn small ghost" type="button" data-act="refresh-trees">刷新</button></div></div><div class="tree-scroll" id="sourcePane">' + skeletonHtml() + '</div></section>'
+      + '<div class="pane-arrow">' + ARROW_SVG + '</div>'
+      + '<section class="pane"><div class="pane-head"><span class="pane-title">目标目录</span><div class="pane-head-actions"><button class="btn small ghost" type="button" data-act="open-target">打开</button></div></div><div class="tree-scroll" id="targetPane">' + skeletonHtml() + '</div></section>'
+      + '</div>'
+      + '<div class="lower-grid">'
+      + '<section class="sub-card"><div class="sub-head"><div><div class="sub-title">规则摘要</div><div class="sub-sub">命中第一条启用的规则</div></div><button class="btn small" type="button" data-act="go-rules">编辑规则</button></div><div class="rule-summary" id="ruleSummary"></div></section>'
+      + '<section class="sub-card"><div class="sub-head"><div><div class="sub-title">最近操作</div><div class="sub-sub">当前分组</div></div><button class="btn small" type="button" data-act="go-activity">全部记录</button></div><div class="activity-list" id="groupRecent"></div></section>'
+      + '</div></div>';
+
+    renderRuleSummary();
+    renderGroupRecent();
+    loadTrees();
+  }
+
+  function skeletonHtml() {
+    return '<div class="skeleton"><span></span><span></span><span></span> 正在读取目录…</div>';
+  }
+
+  function renderAllOverview() {
+    var all = aggregateAll();
+    var cards = state.settings.groups.map(function (group) {
+      var gstate = groupState(group.id);
+      return '<div class="group-card" data-group-id="' + esc(group.id) + '" tabindex="0" role="button">'
+        + '<div class="group-card-top"><div class="group-card-name" title="' + esc(group.name) + '">' + esc(group.name) + '</div>'
+        + '<span class="group-status ' + (group.enabled ? ((gstate && gstate.lastError) ? 'error' : 'on') : '') + '"></span></div>'
+        + '<div class="group-card-map"><span title="' + esc(group.sources.join('\n')) + '">' + group.sources.length + ' 个源 · ' + esc(baseName(group.sources[0] || '')) + (group.sources.length > 1 ? ' 等' : '') + '</span>'
+        + '<span class="to">→ ' + esc(group.targetRoot) + '</span></div>'
+        + '<div class="group-card-stats"><span><b>' + (gstate ? gstate.fileCount.toLocaleString() : 0) + '</b> 文件</span><span><b>' + fmtBytes(gstate ? gstate.totalSize : 0) + '</b></span></div>'
+        + '<div class="group-card-actions"><button class="btn small" type="button" data-act="open-group" data-group-id="' + esc(group.id) + '">查看目录</button>'
+        + '<button class="btn small" type="button" data-act="run-one" data-group-id="' + esc(group.id) + '">整理</button></div></div>';
+    }).join('');
+
+    return '<div class="overview">'
+      + '<div class="stats-grid">'
+      + statBox('分组', state.settings.groups.length, '多个源 → 一个目标')
+      + statBox('源文件夹', all.sources, 'root 级扫描')
+      + statBox('文件总数', all.files.toLocaleString(), '全部启用分组')
+      + statBox('占用空间', fmtBytes(all.size), '递归统计')
+      + '</div>'
+      + '<div class="section-head"><div><div class="section-title">分组</div><div class="section-sub">每个分组独立配置规则、归档与目标文件夹。</div></div>'
+      + '<button class="btn small" type="button" data-act="new-group">+ 新建分组</button></div>'
+      + '<div class="group-cards">' + cards + '</div>'
+      + '<section class="sub-card"><div class="sub-head"><div><div class="sub-title">最近操作</div><div class="sub-sub">所有分组</div></div><button class="btn small" type="button" data-act="go-activity">全部记录</button></div><div class="activity-list" id="allRecent"></div></section>'
+      + '</div>';
+  }
+
+  function renderAllGroupRecent() {
+    var host = document.getElementById('allRecent');
+    if (host) host.innerHTML = activityRowsHtml(state.recent.slice(0, 6), false) || '<div class="empty-inline">还没有运行记录</div>';
+  }
+
+  function renderRuleSummary() {
+    var group = currentGroup();
+    var host = document.getElementById('ruleSummary');
+    if (!group || !host) return;
+    var gstate = groupState(group.id);
+    var categories = categoriesOf(gstate);
+    var html = group.rules.map(function (rule, index) {
+      var count = categories[rule.name] ? categories[rule.name].count : 0;
+      return '<span class="rule-chip" style="--dot:' + RULE_COLORS[index % RULE_COLORS.length] + '"><span class="dot"></span>' + esc(rule.name) + ' <b>' + count + '</b></span>';
+    }).join('');
+    if (group.archive.enabled) {
+      html += '<span class="rule-chip"><span class="dot" style="--dot:var(--warn)"></span>归档 · ' + group.archive.afterDays + ' 天</span>';
+    }
+    if (state.settings.includeUnknown) {
+      html += '<span class="rule-chip muted"><span class="dot"></span>其他 <b>' + (categories['其他'] ? categories['其他'].count : 0) + '</b></span>';
+    }
+    host.innerHTML = html || '<span class="empty-inline">还没有规则，去「规则」页添加。</span>';
+  }
+
+  function renderGroupRecent() {
+    var group = currentGroup();
+    var host = document.getElementById('groupRecent');
+    if (!group || !host) return;
+    var items = state.recent.filter(function (item) { return item.groupId === group.id; }).slice(0, 5);
+    host.innerHTML = activityRowsHtml(items, false) || '<div class="empty-inline">还没有操作记录<br>开启自动整理或点击「预览并整理」。</div>';
+  }
+
+  function activityRowsHtml(items, showGroup) {
+    if (!items.length) return '';
+    var icons = { moved: '→', archived: '▣', error: '!' };
+    return items.map(function (item) {
+      var target = item.target || item.message || '';
+      return '<div class="activity-row" title="' + esc(target) + '">'
+        + '<div class="activity-icon ' + esc(item.type) + '">' + (icons[item.type] || '·') + '</div>'
+        + '<div class="activity-main"><div class="activity-file">' + esc(item.file) + '</div>'
+        + '<div class="activity-target">' + (showGroup && item.groupName ? esc(item.groupName) + ' · ' : '') + esc(target) + '</div></div>'
+        + '<div class="activity-side">' + fmtTime(item.at) + '<br>' + esc(item.rule || '') + '</div></div>';
+    }).join('');
+  }
+
+  async function loadTrees() {
+    var group = currentGroup();
+    if (!group) return;
+    var token = ++treeToken;
+    var sourcePane = document.getElementById('sourcePane');
+    var targetPane = document.getElementById('targetPane');
+    if (!sourcePane || !targetPane) return;
+
+    var sourceResults = await Promise.all(group.sources.map(async function (source) {
+      try {
+        var tree = await vibekit.file.tree(source, { depth: 2, includeFiles: false });
+        return { source: source, tree: tree, error: '' };
+      } catch (err) {
+        return { source: source, tree: null, error: err && err.message ? err.message : String(err) };
+      }
+    }));
+
+    var target = null;
+    var targetError = '';
+    var gstate = groupState(group.id);
+    if (gstate && gstate.targetExists) {
+      try {
+        target = await vibekit.file.tree(group.targetRoot, { depth: 2, includeFiles: false });
+      } catch (err) {
+        targetError = err && err.message ? err.message : String(err);
+      }
+    }
+    if (token !== treeToken) return;
+
+    sourcePane.innerHTML = sourceResults.map(function (item) {
+      if (!item.tree) {
+        return '<div class="tree-empty">' + FOLDER_SVG + '<div>' + esc(baseName(item.source)) + '</div><div>' + esc(item.error) + '</div></div>';
+      }
+      return '<div class="tree-root"><div class="tree-root-head">' + FOLDER_SVG + '<span class="tree-root-name" title="' + esc(item.source) + '">' + esc(item.tree.name || baseName(item.source)) + '</span>'
+        + '<span class="tree-meta">' + item.tree.fileCount + ' 文件 · ' + fmtBytes(item.tree.size) + '</span></div>'
+        + '<div class="tree-root-path" title="' + esc(item.source) + '">' + esc(item.source) + '</div>'
+        + treeChildren(item.tree, 0) + '</div>';
+    }).join('') || '<div class="tree-empty">还没有源文件夹</div>';
+
+    if (target) {
+      targetPane.innerHTML = '<div class="tree-root"><div class="tree-root-head">' + FOLDER_SVG + '<span class="tree-root-name" title="' + esc(group.targetRoot) + '">' + esc(target.name || baseName(group.targetRoot)) + '</span>'
+        + '<span class="tree-meta">' + target.fileCount + ' 文件 · ' + fmtBytes(target.size) + '</span></div>'
+        + '<div class="tree-root-path" title="' + esc(group.targetRoot) + '">' + esc(group.targetRoot) + '</div>'
+        + treeChildren(target, 0) + '</div>';
+    } else {
+      targetPane.innerHTML = '<div class="tree-empty">' + FOLDER_SVG + '<div>目标文件夹尚未创建</div><div>' + esc(targetError || '首次整理时自动创建') + '</div></div>';
+    }
+    renderRuleSummary();
+  }
+
+  function treeChildren(node, depth) {
+    var dirs = (node.children || []).filter(function (child) { return child.isDirectory; });
+    if (!dirs.length) return '';
+    return dirs.map(function (child) {
+      var open = expanded[child.path] === true || (expanded[child.path] !== false && depth < 1);
+      return '<details class="tree-dir" data-path="' + esc(child.path) + '"' + (open ? ' open' : '') + '>'
+        + '<summary>' + FOLDER_SVG + '<span class="tree-name">' + esc(child.name) + '</span>'
+        + '<span class="tree-meta">' + child.fileCount + ' 文件 · ' + fmtBytes(child.size) + '</span></summary>'
+        + treeChildren(child, depth + 1) + '</details>';
+    }).join('');
+  }
+
+  function renderRules() {
+    if (!state) return;
+    var group = currentGroup();
+    if (!group) {
+      els.tabRules.innerHTML = '<div class="empty-page">' + FOLDER_SVG
+        + '<div class="empty-title">选择一个分组</div>'
+        + '<div class="empty-desc">规则、归档和目标子文件夹都按分组保存。先在左侧选择一个分组，或全部分组里新建一个。</div>'
+        + '<div class="empty-actions"><button class="btn primary" type="button" data-act="new-group">新建分组</button></div></div>';
+      return;
+    }
+    var gstate = groupState(group.id);
+    var categories = categoriesOf(gstate);
+    var renameMode = state.settings.renameMode;
+    var rulesHtml = group.rules.map(function (rule, index) {
+      var count = categories[rule.name] ? categories[rule.name].count : 0;
+      return '<div class="rule-row" data-rule-id="' + esc(rule.id) + '">'
+        + '<span class="dot" style="--dot:' + RULE_COLORS[index % RULE_COLORS.length] + '"></span>'
+        + '<input type="text" data-field="name" value="' + esc(rule.name) + '" aria-label="分类名称">'
+        + '<input type="text" data-field="folder" class="' + (invalidFolder(rule.folder) ? 'invalid' : '') + '" value="' + esc(rule.folder) + '" aria-label="目标子文件夹" title="相对目标文件夹的子目录">'
+        + '<span class="rule-count" title="当前匹配文件数">' + count + ' 个</span>'
+        + '<input type="text" data-field="extensions" class="rule-ext" value="' + esc(rule.extensions.join(', ')) + '" aria-label="扩展名，逗号分隔">'
+        + '<label class="switch" title="启用规则"><input type="checkbox" data-field="enabled"' + (rule.enabled ? ' checked' : '') + ' aria-label="启用规则"><i></i></label>'
+        + '<button class="icon-mini" type="button" data-act="delete-rule" title="删除规则" aria-label="删除规则">' + TRASH_SVG + '</button></div>';
+    }).join('');
+
+    els.tabRules.innerHTML = '<div class="rules-page">'
+      + '<section class="section"><div class="section-head"><div><div class="section-title">重命名</div><div class="section-sub">移动前按规则改名；重名自动追加序号，不覆盖原文件。</div></div></div>'
+      + '<div class="panel"><div class="form-row">'
+      + '<label class="field"><span>命名方式</span><select data-setting="renameMode">'
+      + '<option value="keep"' + (renameMode === 'keep' ? ' selected' : '') + '>保留原文件名</option>'
+      + '<option value="date-prefix"' + (renameMode === 'date-prefix' ? ' selected' : '') + '>日期前缀</option>'
+      + '<option value="template"' + (renameMode === 'template' ? ' selected' : '') + '>自定义模板</option>'
+      + '</select></label>'
+      + '<label class="field" id="templateField" style="' + (renameMode === 'template' ? '' : 'display:none') + '"><span>模板 · 支持 {name} {ext} {date} {time} {category}</span>'
+      + '<input type="text" data-setting="renameTemplate" value="' + esc(state.settings.renameTemplate) + '" placeholder="{date}_{name}.{ext}" spellcheck="false"></label>'
+      + '</div></div></section>'
+
+      + '<section class="section"><div class="section-head"><div><div class="section-title">分类规则</div><div class="section-sub">按扩展名匹配第一条启用的规则；目标路径相对于目标文件夹。</div></div>'
+      + '<button class="btn small" type="button" data-act="add-rule">+ 添加规则</button></div>'
+      + '<div class="panel"><div class="rules-head"><span></span><span>分类名称</span><span>目标子文件夹</span><span>匹配</span><span>扩展名（逗号分隔）</span><span></span><span></span></div>'
+      + '<div class="rules-list" id="rulesList">' + (rulesHtml || '<div class="empty-inline">还没有规则</div>') + '</div>'
+      + '<div class="rule-hint" id="ruleHint">目标子文件夹不能是绝对路径，不能包含 .. 或 &lt; &gt; : " | ? *</div></div></section>'
+
+      + '<section class="section"><div class="section-head"><div><div class="section-title">归档</div><div class="section-sub">把超过指定天数未修改的文件移到「归档目录/YYYY-MM」；归档优先于分类。</div></div></div>'
+      + '<div class="panel archive-grid">'
+      + '<label class="inline-check"><input type="checkbox" data-archive="enabled"' + (group.archive.enabled ? ' checked' : '') + '> 启用自动归档</label>'
+      + '<label class="field"><span>超过天数</span><input type="number" min="1" max="3650" data-archive="afterDays" value="' + group.archive.afterDays + '"></label>'
+      + '<label class="field"><span>归档子文件夹</span><input type="text" data-archive="folder" value="' + esc(group.archive.folder) + '" spellcheck="false"></label>'
+      + '<div class="hint">按文件修改时间计算；归档目录相对于目标文件夹。</div></div></section>'
+
+      + '<section class="section"><div class="section-head"><div><div class="section-title">未匹配文件</div><div class="section-sub">默认不动未知类型，避免误移动重要文件。</div></div></div>'
+      + '<div class="panel form-row">'
+      + '<label class="inline-check"><input type="checkbox" data-setting="includeUnknown"' + (state.settings.includeUnknown ? ' checked' : '') + '> 整理未匹配文件</label>'
+      + '<label class="field"><span>目标子文件夹</span><input type="text" data-setting="unknownFolder" value="' + esc(state.settings.unknownFolder) + '" spellcheck="false"></label>'
+      + '</div></section></div>';
+
+    updateRuleHint();
+  }
+
+  function updateRuleHint() {
+    var hint = document.getElementById('ruleHint');
+    var group = currentGroup();
+    if (!hint || !group) return;
+    var invalid = group.rules.some(function (rule) { return invalidFolder(rule.folder); });
+    hint.className = 'rule-hint' + (invalid ? ' show' : '');
+  }
+
+  function renderActivity() {
+    if (!state) return;
+    var group = currentGroup();
+    if (!group) activityFilter = 'all';
+    var items = state.recent.filter(function (item) {
+      return activityFilter === 'group' && group ? item.groupId === group.id : true;
+    });
+    els.tabActivity.innerHTML = '<div class="activity-page">'
+      + '<div class="section-head"><div><div class="section-title">最近操作</div><div class="section-sub">最多保留最近 80 条移动、归档和错误记录。</div></div></div>'
+      + '<div class="filter-row"><button class="filter-chip' + (activityFilter === 'all' ? ' active' : '') + '" type="button" data-filter="all">全部</button>'
+      + '<button class="filter-chip' + (activityFilter === 'group' ? ' active' : '') + '" type="button" data-filter="group"' + (group ? '' : ' disabled') + '>当前分组' + (group ? ' · ' + esc(group.name) : '') + '</button></div>'
+      + '<div class="activity-list">' + (activityRowsHtml(items, true) || '<div class="empty-inline">还没有运行记录。开启自动整理或点击「预览并整理」后会显示在这里。</div>') + '</div></div>';
+  }
+
+  function setTab(tab, silent) {
+    activeTab = tab;
+    var buttons = els.tabs.querySelectorAll('.tab');
+    for (var i = 0; i < buttons.length; i += 1) {
+      var active = buttons[i].getAttribute('data-tab') === tab;
+      buttons[i].classList.toggle('active', active);
+      buttons[i].setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    els.tabOverview.classList.toggle('active', tab === 'overview');
+    els.tabRules.classList.toggle('active', tab === 'rules');
+    els.tabActivity.classList.toggle('active', tab === 'activity');
+    if (tab === 'overview') renderOverview();
+    if (tab === 'rules') renderRules();
+    if (tab === 'activity') renderActivity();
+    if (!silent) persistUi();
+  }
+
+  function selectGroup(id) {
+    selectedGroupId = id || null;
+    if (state) {
+      var group = currentGroup();
+      if (group && !activeTab) activeTab = 'overview';
+    }
+    renderGroupList();
+    if (activeTab === 'overview') renderOverview();
+    if (activeTab === 'rules') renderRules();
+    if (activeTab === 'activity') renderActivity();
+    persistUi();
+  }
+
+  async function pickFolders() {
+    try {
+      if (vibekit.file.selectFolders) {
+        var folders = await vibekit.file.selectFolders();
+        return Array.isArray(folders) ? folders : [];
+      }
+      var folder = await vibekit.file.selectFolder();
+      return folder ? [folder] : [];
+    } catch (err) {
+      toast('选择文件夹失败: ' + (err && err.message ? err.message : err), { error: true });
+      return [];
+    }
+  }
+
+  function addSourcesToGroup(group, paths) {
+    var added = 0;
+    paths.forEach(function (path) {
+      if (!isAbsolutePath(path)) return;
+      var exists = group.sources.some(function (source) { return source.toLowerCase() === path.toLowerCase(); });
+      if (!exists) {
+        group.sources.push(path);
+        added += 1;
+      }
+    });
+    return added;
+  }
+
+  async function addSourceToCurrent() {
+    var group = currentGroup();
+    if (!group) return;
+    var folders = await pickFolders();
+    if (!folders.length) return;
+    var added = addSourcesToGroup(group, folders);
+    if (!added) {
+      toast('这些文件夹已经在源列表中');
+      return;
+    }
+    if (!(await saveSettings({ silent: true, noRender: true }))) {
+      await loadState();
+      return;
+    }
+    renderOverview();
+    toast('已添加 ' + added + ' 个源文件夹');
+  }
+
+  async function removeSourceFromCurrent(source) {
+    var group = currentGroup();
+    if (!group) return;
+    if (group.sources.length <= 1) {
+      toast('分组至少保留一个源文件夹', { error: true });
+      return;
+    }
+    group.sources = group.sources.filter(function (item) { return item.toLowerCase() !== source.toLowerCase(); });
+    if (await saveSettings({ silent: true, noRender: true })) renderOverview();
+    else await loadState();
+  }
+
+  async function pickTargetForCurrent() {
+    var group = currentGroup();
+    if (!group) return;
+    try {
+      var folder = await vibekit.file.selectFolder();
+      if (!folder) return;
+      group.targetRoot = folder;
+      if (!(await saveSettings({ silent: true, noRender: true }))) {
+        await loadState();
+        return;
+      }
+      renderOverview();
+      toast('目标文件夹已更新');
+    } catch (err) {
+      toast('选择文件夹失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  }
+
+  function openGroupModal(groupId) {
+    var group = groupId ? state.settings.groups.find(function (item) { return item.id === groupId; }) : null;
+    if (group) {
+      groupDraft = {
+        id: group.id,
+        name: group.name,
+        sources: group.sources.slice(),
+        targetRoot: group.targetRoot,
+        isNew: false
+      };
+      els.groupModalTitle.textContent = '编辑分组';
+      els.groupDeleteBtn.style.display = '';
+    } else {
+      groupDraft = { id: null, name: '', sources: [], targetRoot: '', isNew: true };
+      els.groupModalTitle.textContent = '新建分组';
+      els.groupDeleteBtn.style.display = 'none';
+    }
+    els.groupNameInput.value = groupDraft.name;
+    els.groupTargetInput.value = groupDraft.targetRoot;
+    renderDraftSources();
+    openModal(els.groupModal);
+    setTimeout(function () { els.groupNameInput.focus(); }, 40);
+  }
+
+  function renderDraftSources() {
+    if (!groupDraft) return;
+    if (!groupDraft.sources.length) {
+      els.groupSourceList.innerHTML = '<div class="empty-inline">还没有源文件夹</div>';
+      return;
+    }
+    els.groupSourceList.innerHTML = groupDraft.sources.map(function (source) {
+      return '<div class="draft-source"><span class="path" title="' + esc(source) + '"><span class="name">' + esc(baseName(source)) + '</span>' + esc(source) + '</span>'
+        + '<button class="chip-x" type="button" data-act="draft-remove-source" data-source="' + esc(source) + '" title="移除" aria-label="移除源文件夹">' + X_SVG + '</button></div>';
+    }).join('');
+  }
+
+  async function addDraftSources() {
+    var folders = await pickFolders();
+    if (!folders.length) return;
+    var added = 0;
+    folders.forEach(function (folder) {
+      var exists = groupDraft.sources.some(function (source) { return source.toLowerCase() === folder.toLowerCase(); });
+      if (!exists) { groupDraft.sources.push(folder); added += 1; }
+    });
+    if (added) renderDraftSources();
+  }
+
+  async function saveGroupDraft() {
+    if (!groupDraft) return;
+    var name = els.groupNameInput.value.trim();
+    var target = els.groupTargetInput.value.trim();
+    if (!groupDraft.sources.length) {
+      toast('请至少添加一个源文件夹', { error: true });
+      return;
+    }
+    if (!target || !isAbsolutePath(target)) {
+      toast('请填写目标文件夹的绝对路径', { error: true });
+      return;
+    }
+    if (!name) name = baseName(target) || '未命名分组';
+    var isNew = groupDraft.isNew;
+    if (isNew) {
+      var group = {
+        id: uid('group'),
+        name: name,
+        enabled: true,
+        sources: groupDraft.sources.slice(),
+        targetRoot: target,
+        rules: cloneRules(),
+        archive: { enabled: DEFAULT_ARCHIVE.enabled, afterDays: DEFAULT_ARCHIVE.afterDays, folder: DEFAULT_ARCHIVE.folder }
+      };
+      state.settings.groups.push(group);
+      selectedGroupId = group.id;
+    } else {
+      var existing = state.settings.groups.find(function (item) { return item.id === groupDraft.id; });
+      if (!existing) return;
+      existing.name = name;
+      existing.sources = groupDraft.sources.slice();
+      existing.targetRoot = target;
+    }
+    closeModal(els.groupModal);
+    groupDraft = null;
+    var saved = await saveSettings({ silent: true, noRender: true });
+    if (!saved) {
+      await loadState();
+      toast('分组未保存，请先修正规则', { error: true });
+      return;
+    }
+    if (isNew) setTab('overview', true);
+    else renderAll();
+    persistUi();
+    toast(isNew ? '分组已创建' : '分组已更新');
+  }
+
+  async function deleteCurrentDraftGroup() {
+    if (!groupDraft || groupDraft.isNew) return;
+    var id = groupDraft.id;
+    var group = state.settings.groups.find(function (item) { return item.id === id; });
+    if (!group) return;
+    var ok = await askConfirm('删除分组', '删除「' + group.name + '」只会移除配置，不会删除磁盘上的文件。');
+    if (!ok) return;
+    var index = state.settings.groups.indexOf(group);
+    var clone = JSON.parse(JSON.stringify(group));
+    state.settings.groups.splice(index, 1);
+    if (selectedGroupId === id) selectedGroupId = state.settings.groups.length ? state.settings.groups[Math.max(0, index - 1)].id : null;
+    closeModal(els.groupModal);
+    groupDraft = null;
+    var saved = await saveSettings({ silent: true, noRender: true });
+    if (!saved) {
+      await loadState();
+      toast('删除未保存，请先修正规则', { error: true });
+      return;
+    }
+    renderAll();
+    toast('已删除分组「' + clone.name + '」', {
+      action: '撤销',
+      duration: 5000,
+      onAction: async function () {
+        state.settings.groups.splice(Math.min(index, state.settings.groups.length), 0, clone);
+        selectedGroupId = clone.id;
+        if (!(await saveSettings({ silent: true, noRender: true }))) {
+          await loadState();
+          return;
+        }
+        renderAll();
+        persistUi();
+      }
+    });
+  }
+
+  function openModal(modal) {
+    modal.classList.add('show');
+    setTimeout(function () {
+      var first = modal.querySelector('input, select, button:not(.modal-head button)');
+      if (first) first.focus();
+    }, 30);
+  }
+  function closeModal(modal) {
+    modal.classList.remove('show');
+  }
+  function anyModalOpen() {
+    return els.previewModal.classList.contains('show')
+      || els.groupModal.classList.contains('show')
+      || els.confirmModal.classList.contains('show');
+  }
+
+  function askConfirm(title, message) {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    openModal(els.confirmModal);
+    return new Promise(function (resolve) {
+      confirmResolve = resolve;
+      setTimeout(function () { els.confirmOkBtn.focus(); }, 30);
+    });
+  }
+  function settleConfirm(value) {
+    closeModal(els.confirmModal);
+    var resolve = confirmResolve;
+    confirmResolve = null;
+    if (resolve) resolve(value);
+  }
+
+  function scopeLabel(scopeId) {
+    if (!scopeId) return '全部分组';
+    var group = state.settings.groups.find(function (item) { return item.id === scopeId; });
+    return group ? group.name + ' · ' + group.sources.length + ' 个源 → ' + baseName(group.targetRoot) : '全部分组';
+  }
+
+  async function showPreview(scopeId) {
+    if (!state || !state.settings.groups.length) {
+      toast('请先新建分组', { error: true });
+      return;
+    }
+    previewScopeId = scopeId === undefined ? selectedGroupId : scopeId;
+    els.previewScope.textContent = scopeLabel(previewScopeId);
+    openModal(els.previewModal);
+    els.previewSummary.innerHTML = '<span class="badge">扫描中…</span>';
+    els.previewBody.innerHTML = '<div class="skeleton"><span></span><span></span><span></span> 正在分析文件…</div>';
+    els.confirmRunBtn.disabled = true;
+    try {
+      var preview = await vibekit.organizer.preview(previewScopeId || undefined);
+      els.previewSummary.innerHTML = '<strong>' + preview.actions.length + '</strong> 个待处理文件'
+        + '<span class="badge ok">扫描 ' + preview.scanned + '</span>'
+        + '<span class="badge">跳过 ' + preview.skipped + '</span>'
+        + (preview.errors.length ? '<span class="badge err">错误 ' + preview.errors.length + '</span>' : '');
+      if (!preview.actions.length) {
+        els.previewBody.innerHTML = '<div class="empty-inline">没有需要整理的文件' + (preview.errors.length ? '<div class="preview-errors">' + preview.errors.map(esc).join('\n') + '</div>' : '') + '</div>';
+      } else {
+        var rows = preview.actions.slice(0, 400).map(function (action) {
+          var sourceLabel = action.groupName + ' · ' + baseName(action.sourceRoot);
+          return '<tr><td class="preview-source" title="' + esc(action.sourceRoot) + '">' + esc(sourceLabel) + '</td>'
+            + '<td class="preview-file">' + esc(action.file) + '</td>'
+            + '<td class="preview-target" title="' + esc(action.target) + '">' + esc(action.target) + '</td>'
+            + '<td class="preview-rule">' + esc(action.rule) + '</td>'
+            + '<td style="text-align:right;white-space:nowrap">' + fmtBytes(action.size) + '</td></tr>';
+        }).join('');
+        els.previewBody.innerHTML = '<table class="preview-table"><thead><tr><th>来源</th><th>文件</th><th>移动到</th><th>规则</th><th style="text-align:right">大小</th></tr></thead><tbody>' + rows + '</tbody></table>'
+          + (preview.actions.length > 400 ? '<div class="preview-more">只显示前 400 条，共 ' + preview.actions.length + ' 条。</div>' : '')
+          + (preview.errors.length ? '<div class="preview-errors">' + preview.errors.slice(0, 20).map(esc).join('\n') + '</div>' : '');
+      }
+      els.confirmRunBtn.disabled = !preview.actions.length;
+    } catch (err) {
+      els.previewSummary.innerHTML = '<span class="badge err">预览失败</span>';
+      els.previewBody.innerHTML = '<div class="empty-inline">' + esc(err && err.message ? err.message : err) + '</div>';
+    }
+  }
+
+  async function runOrganizer() {
+    els.confirmRunBtn.disabled = true;
+    els.confirmRunBtn.textContent = '整理中…';
+    try {
+      var result = await vibekit.organizer.run(previewScopeId || undefined);
+      closeModal(els.previewModal);
+      await loadState();
+      if (result.moved || result.archived) {
+        toast('整理完成：移动 ' + result.moved + ' 个，归档 ' + result.archived + ' 个' + (result.errors.length ? '，' + result.errors.length + ' 个失败' : ''));
+      } else if (result.errors.length) {
+        toast('整理完成，但有 ' + result.errors.length + ' 个失败', { error: true });
+      } else {
+        toast('没有需要整理的文件');
+      }
+    } catch (err) {
+      toast('整理失败: ' + (err && err.message ? err.message : err), { error: true });
+    } finally {
+      els.confirmRunBtn.disabled = false;
+      els.confirmRunBtn.textContent = '执行整理';
+    }
+  }
+
+  function pushUndo(entry) {
+    undoStack.push(entry);
+    if (undoStack.length > 10) undoStack.shift();
+  }
+
+  function deleteRule(ruleId) {
+    var group = currentGroup();
+    if (!group) return;
+    var groupId = group.id;
+    var index = group.rules.findIndex(function (rule) { return rule.id === ruleId; });
+    if (index < 0) return;
+    var removed = group.rules.splice(index, 1)[0];
+    renderRules();
+    scheduleSave();
+    toast('已删除规则「' + removed.name + '」', {
+      action: '撤销',
+      duration: 5000,
+      onAction: function () {
+        var target = state.settings.groups.find(function (item) { return item.id === groupId; });
+        if (!target) return;
+        target.rules.splice(Math.min(index, target.rules.length), 0, removed);
+        renderRules();
+        saveSettings({ silent: true });
+      }
+    });
+  }
+
+  function addRule() {
+    var group = currentGroup();
+    if (!group) return;
+    group.rules.push({
+      id: uid('rule'),
+      name: '新分类',
+      folder: '新分类',
+      extensions: ['txt'],
+      enabled: true
+    });
+    renderRules();
+    scheduleSave();
+    var rows = els.tabRules.querySelectorAll('.rule-row');
+    var last = rows[rows.length - 1];
+    var input = last && last.querySelector('input[data-field="name"]');
+    if (input) { input.focus(); input.select(); }
+  }
+
+  function updateSummaryAfterChange() {
+    var group = currentGroup();
+    if (!group) return;
+    var host = document.getElementById('ruleSummary');
+    if (host) renderRuleSummary();
+  }
+
+  async function loadState() {
+    try {
+      state = await vibekit.organizer.getState();
+      if (selectedGroupId && !state.settings.groups.some(function (group) { return group.id === selectedGroupId; })) {
+        selectedGroupId = state.settings.groups.length ? state.settings.groups[0].id : null;
+      }
+      renderAll();
+    } catch (err) {
+      toast('读取配置失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderGroupList();
+    if (activeTab === 'overview') renderOverview();
+    if (activeTab === 'rules') renderRules();
+    if (activeTab === 'activity') renderActivity();
+  }
+
+  async function refreshAll() {
+    try {
+      els.refreshBtn.disabled = true;
+      state = await vibekit.organizer.refresh(selectedGroupId || undefined);
+      renderAll();
+      toast('统计已刷新');
+    } catch (err) {
+      toast('刷新失败: ' + (err && err.message ? err.message : err), { error: true });
+    } finally {
+      els.refreshBtn.disabled = false;
+    }
+  }
+
+  // --- Card / overview interactions ---
+  els.tabOverview.addEventListener('click', function (event) {
+    var act = event.target.closest('[data-act]');
+    var card = event.target.closest('.group-card');
+    if (act) {
+      var action = act.getAttribute('data-act');
+      if (action === 'new-group') { openGroupModal(); return; }
+      if (action === 'edit-group') { var group = currentGroup(); if (group) openGroupModal(group.id); return; }
+      if (action === 'run-group') { showPreview(selectedGroupId); return; }
+      if (action === 'add-source') { addSourceToCurrent(); return; }
+      if (action === 'remove-source') { removeSourceFromCurrent(act.getAttribute('data-source')); return; }
+      if (action === 'pick-target') { pickTargetForCurrent(); return; }
+      if (action === 'open-target') {
+        var targetGroup = currentGroup();
+        if (targetGroup) vibekit.shell.openPath(targetGroup.targetRoot).then(function (error) { if (error) toast(error, { error: true }); });
+        return;
+      }
+      if (action === 'go-rules') { setTab('rules'); return; }
+      if (action === 'go-activity') { setTab('activity'); return; }
+      if (action === 'refresh-trees') { loadTrees(); return; }
+      if (action === 'open-group') { selectGroup(act.getAttribute('data-group-id')); return; }
+      if (action === 'run-one') { event.stopPropagation(); showPreview(act.getAttribute('data-group-id')); return; }
+    }
+    if (card) {
+      selectGroup(card.getAttribute('data-group-id'));
+    }
+  });
+  els.tabOverview.addEventListener('keydown', function (event) {
+    var card = event.target.closest('.group-card');
+    if (card && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      selectGroup(card.getAttribute('data-group-id'));
+    }
+  });
+  els.tabOverview.addEventListener('input', function (event) {
+    var input = event.target.closest('[data-group-field="name"]');
+    if (!input) return;
+    var group = currentGroup();
+    if (!group) return;
+    group.name = input.value;
+    scheduleSave();
+  });
+  els.tabOverview.addEventListener('change', function (event) {
+    var input = event.target.closest('[data-group-field="name"]');
+    if (!input) return;
+    var group = currentGroup();
+    if (!group) return;
+    if (!input.value.trim()) {
+      group.name = baseName(group.targetRoot) || '未命名分组';
+      input.value = group.name;
+      toast('分组名称不能为空，已使用文件夹名', { error: true });
+      scheduleSave();
+    }
+    renderGroupList();
+  });
+  els.tabOverview.addEventListener('toggle', function (event) {
+    var details = event.target;
+    if (!details || details.tagName !== 'DETAILS' || !details.classList.contains('tree-dir')) return;
+    var path = details.getAttribute('data-path');
+    if (path) expanded[path] = details.open;
+  }, true);
+
+  // --- Rules interactions ---
+  els.tabRules.addEventListener('click', function (event) {
+    var act = event.target.closest('[data-act]');
+    if (!act) return;
+    var action = act.getAttribute('data-act');
+    if (action === 'add-rule') { addRule(); return; }
+    if (action === 'delete-rule') {
+      var row = act.closest('.rule-row');
+      if (row) deleteRule(row.getAttribute('data-rule-id'));
+      return;
+    }
+    if (action === 'new-group') { openGroupModal(); return; }
+  });
+  els.tabRules.addEventListener('input', function (event) {
+    var input = event.target.closest('[data-field], [data-setting], [data-archive]');
+    if (!input) return;
+    var group = currentGroup();
+    if (!group) return;
+    var ruleRow = input.closest('.rule-row');
+    if (ruleRow && input.hasAttribute('data-field')) {
+      var rule = group.rules.find(function (item) { return item.id === ruleRow.getAttribute('data-rule-id'); });
+      if (!rule) return;
+      var field = input.getAttribute('data-field');
+      if (field === 'name') {
+        rule.name = input.value;
+        input.classList.toggle('invalid', !input.value.trim());
+      } else if (field === 'folder') {
+        rule.folder = input.value;
+        input.classList.toggle('invalid', invalidFolder(input.value));
+        updateRuleHint();
+      } else if (field === 'extensions') {
+        rule.extensions = parseExtensions(input.value);
+        input.classList.toggle('invalid', !rule.extensions.length);
+      } else if (field === 'enabled') {
+        rule.enabled = input.checked;
+      }
+      updateSummaryAfterChange();
+      scheduleSave();
+      return;
+    }
+    if (input.hasAttribute('data-setting')) {
+      var setting = input.getAttribute('data-setting');
+      if (setting === 'renameTemplate') state.settings.renameTemplate = input.value;
+      else if (setting === 'unknownFolder') state.settings.unknownFolder = input.value;
+      else if (setting === 'includeUnknown') state.settings.includeUnknown = input.checked;
+      scheduleSave();
+      return;
+    }
+    if (input.hasAttribute('data-archive')) {
+      var archiveField = input.getAttribute('data-archive');
+      if (archiveField === 'afterDays') group.archive.afterDays = Math.max(1, Math.min(3650, Number(input.value) || 30));
+      else if (archiveField === 'folder') group.archive.folder = input.value;
+      else if (archiveField === 'enabled') group.archive.enabled = input.checked;
+      scheduleSave();
+    }
+  });
+  els.tabRules.addEventListener('change', function (event) {
+    var select = event.target.closest('[data-setting="renameMode"]');
+    if (select) {
+      state.settings.renameMode = select.value;
+      var field = document.getElementById('templateField');
+      if (field) field.style.display = select.value === 'template' ? '' : 'none';
+      scheduleSave();
+      return;
+    }
+    scheduleSave();
+  });
+
+  // --- Activity interactions ---
+  els.tabActivity.addEventListener('click', function (event) {
+    var filter = event.target.closest('[data-filter]');
+    if (!filter) return;
+    activityFilter = filter.getAttribute('data-filter');
+    renderActivity();
+  });
+
+  // --- Header / sidebar ---
+  els.newGroupBtn.addEventListener('click', function () { openGroupModal(); });
+  els.runBtn.addEventListener('click', function () { showPreview(selectedGroupId); });
+  els.refreshBtn.addEventListener('click', refreshAll);
+  els.closeBtn.addEventListener('click', function () {
+    try { vibekit.window.closeCurrent(); } catch (err) { /* closing */ }
+  });
+  els.watchToggle.addEventListener('change', function () {
+    state.settings.watching = els.watchToggle.checked;
+    renderHeader();
+    scheduleSave();
+  });
+  els.groupList.addEventListener('click', function (event) {
+    var check = event.target.closest('[data-act="toggle-group"]');
+    if (check) {
+      var group = state.settings.groups.find(function (item) { return item.id === check.getAttribute('data-group-id'); });
+      if (group) {
+        group.enabled = check.checked;
+        renderHeader();
+        renderGroupList();
+        scheduleSave();
+      }
+      return;
+    }
+    var item = event.target.closest('.group-item');
+    if (item) selectGroup(item.getAttribute('data-group-id'));
+  });
+  els.groupList.addEventListener('keydown', function (event) {
+    var item = event.target.closest('.group-item');
+    if (item && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      selectGroup(item.getAttribute('data-group-id'));
+    }
+  });
+  els.tabs.addEventListener('click', function (event) {
+    var tab = event.target.closest('.tab');
+    if (tab) setTab(tab.getAttribute('data-tab'));
+  });
+
+  // --- Group modal ---
+  els.groupAddSourceBtn.addEventListener('click', addDraftSources);
+  els.groupPickTargetBtn.addEventListener('click', async function () {
+    try {
+      var folder = await vibekit.file.selectFolder();
+      if (folder) els.groupTargetInput.value = folder;
+    } catch (err) {
+      toast('选择文件夹失败: ' + (err && err.message ? err.message : err), { error: true });
+    }
+  });
+  els.groupSourceList.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-act="draft-remove-source"]');
+    if (!button || !groupDraft) return;
+    var source = button.getAttribute('data-source');
+    groupDraft.sources = groupDraft.sources.filter(function (item) { return item.toLowerCase() !== source.toLowerCase(); });
+    renderDraftSources();
+  });
+  els.groupSaveBtn.addEventListener('click', saveGroupDraft);
+  els.groupDeleteBtn.addEventListener('click', deleteCurrentDraftGroup);
+  els.groupCloseBtn.addEventListener('click', function () { closeModal(els.groupModal); groupDraft = null; });
+  els.groupCancelBtn.addEventListener('click', function () { closeModal(els.groupModal); groupDraft = null; });
+  els.groupModal.addEventListener('click', function (event) {
+    if (event.target === els.groupModal) { closeModal(els.groupModal); groupDraft = null; }
+  });
+  els.groupNameInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); saveGroupDraft(); }
+  });
+
+  // --- Preview modal ---
+  els.closePreviewBtn.addEventListener('click', function () { closeModal(els.previewModal); });
+  els.cancelRunBtn.addEventListener('click', function () { closeModal(els.previewModal); });
+  els.confirmRunBtn.addEventListener('click', runOrganizer);
+  els.previewModal.addEventListener('click', function (event) { if (event.target === els.previewModal) closeModal(els.previewModal); });
+
+  // --- Confirm modal ---
+  els.confirmOkBtn.addEventListener('click', function () { settleConfirm(true); });
+  els.confirmCancelBtn.addEventListener('click', function () { settleConfirm(false); });
+  els.confirmModal.addEventListener('click', function (event) { if (event.target === els.confirmModal) settleConfirm(false); });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      if (els.confirmModal.classList.contains('show')) { settleConfirm(false); return; }
+      if (els.groupModal.classList.contains('show')) { closeModal(els.groupModal); groupDraft = null; return; }
+      if (els.previewModal.classList.contains('show')) { closeModal(els.previewModal); return; }
+    }
+    if (event.key === 'Tab' && anyModalOpen()) {
+      var modal = els.confirmModal.classList.contains('show') ? els.confirmModal
+        : els.groupModal.classList.contains('show') ? els.groupModal
+          : els.previewModal;
+      var focusable = modal.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!focusable.length) return;
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+
+  // Drop folders anywhere in the window. Electron may not expose File.path; fall back to the picker.
+  document.addEventListener('dragover', function (event) { event.preventDefault(); });
+  document.addEventListener('drop', async function (event) {
+    event.preventDefault();
+    var files = Array.prototype.slice.call(event.dataTransfer ? event.dataTransfer.files : []);
+    var paths = files.map(function (file) { return file.path; }).filter(function (path) { return typeof path === 'string' && isAbsolutePath(path); });
+    if (!paths.length) {
+      toast('无法读取拖入的文件夹路径，请用「添加源」选择', { error: true });
+      return;
+    }
+    if (els.groupModal.classList.contains('show') && groupDraft) {
+      paths.forEach(function (path) {
+        if (!groupDraft.sources.some(function (source) { return source.toLowerCase() === path.toLowerCase(); })) groupDraft.sources.push(path);
+      });
+      renderDraftSources();
+      return;
+    }
+    if (selectedGroupId) {
+      var group = currentGroup();
+      if (!group) return;
+      var added = addSourcesToGroup(group, paths);
+      if (added && await saveSettings({ silent: true, noRender: true })) {
+        renderOverview();
+        toast('已添加 ' + added + ' 个源文件夹');
+      }
+    } else {
+      openGroupModal();
+      if (groupDraft) {
+        groupDraft.sources = paths.slice();
+        renderDraftSources();
+      }
+    }
+  });
+
+  // --- Polling: only refresh chrome unless a background run produced new activity ---
+  setInterval(async function () {
+    if (!state || saving || saveTimer || document.hidden || anyModalOpen()) return;
+    try {
+      var previousRun = state.lastRunAt;
+      var next = await vibekit.organizer.getState();
+      var runChanged = next.lastRunAt !== previousRun;
+      state = next;
+      renderHeader();
+      renderGroupList();
+      if (activeTab === 'activity') renderActivity();
+      if (activeTab === 'overview' && runChanged && !focusInside(els.tabOverview)) renderOverview();
+    } catch (err) { /* keep last state */ }
+  }, 6000);
+
+  async function boot() {
+    var prefs = null;
+    try { prefs = await vibekit.storage.get(UI_KEY); } catch (err) { prefs = null; }
+    try {
+      state = await vibekit.organizer.getState();
+    } catch (err) {
+      toast('读取配置失败: ' + (err && err.message ? err.message : err), { error: true });
+      return;
+    }
+    var groups = state.settings.groups;
+    // Always land on the overview with a group selected so the source→target
+    // directory preview is visible immediately when the plugin opens.
+    if (prefs && prefs.selectedGroupId !== 'all' && groups.some(function (group) { return group.id === prefs.selectedGroupId; })) {
+      selectedGroupId = prefs.selectedGroupId;
+    } else {
+      selectedGroupId = groups.length ? groups[0].id : null;
+    }
+    activeTab = 'overview';
+    renderHeader();
+    renderGroupList();
+    setTab(activeTab, true);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

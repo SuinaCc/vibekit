@@ -38,6 +38,7 @@ export const AppConfigSchema = z.object({
     deviceName: z.string().max(64).default(''),
     discoveryPort: z.number().int().min(1024).max(65535).default(47631),
     transferPort: z.number().int().min(1024).max(65535).default(47632),
+    webPort: z.number().int().min(1024).max(65535).default(47633),
     downloadDir: z.string().nullable().default(null),
     trustedDevices: z.array(z.string()).default([]),
   }).default({}),

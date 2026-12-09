@@ -11,6 +11,8 @@ interface SearchResultsProps {
   onSelect: (item: SearchItem) => void;
   onHover: (index: number) => void;
   onContextMenu: (pluginId: string, items: MenuItem[]) => void;
+  /** Reveal every plugin without typing “全部”. */
+  onShowAll: () => void;
 }
 
 export default function SearchResults(props: SearchResultsProps) {
@@ -19,7 +21,11 @@ export default function SearchResults(props: SearchResultsProps) {
       {props.results.length === 0 && (
         <div class="search-results-empty">
           {!props.query.trim() ? (
-            <p class="text-sm text-text-muted">输入 <b style="color:var(--color-accent)">全部</b> 查看所有插件</p>
+            <p class="text-sm text-text-muted">
+              点击
+              <button type="button" class="search-all-link" onClick={() => props.onShowAll()}>全部</button>
+              查看所有插件
+            </p>
           ) : (
             <p class="text-sm text-text-muted">未找到匹配的插件</p>
           )}

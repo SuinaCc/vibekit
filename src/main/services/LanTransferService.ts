@@ -2,12 +2,14 @@ import { app, dialog, Notification } from 'electron';
 import * as crypto from 'crypto';
 import * as dgram from 'dgram';
 import * as fs from 'fs';
+import * as http from 'http';
 import * as net from 'net';
 import * as os from 'os';
 import * as path from 'path';
+import QRCode from 'qrcode';
 import type { ConfigService } from './ConfigService';
 import type { EventRouter } from './EventRouter';
-import type { LanConfig, LanDevice, LanPath, LanProgress } from '@shared';
+import type { LanConfig, LanDevice, LanPath, LanPhoneInfo, LanProgress } from '@shared';
 
 const APP_MAGIC = 'local-vibe-box-lan';
 const PROTOCOL_VERSION = 1;
@@ -18,6 +20,12 @@ const MAX_PATH_DEPTH = 32;
 const BEACON_INTERVAL_MS = 3_000;
 const DEVICE_TTL_MS = 15_000;
 const CHUNK_SIZE = 256 * 1024;
+const MAX_PHONE_FILES = 500;
+const PHONE_UPLOAD_FOLDER = '手机上传';
+
+const VIRTUAL_ADAPTER_RE = /vmware|vmnet|virtualbox|virtual box|vbox|hyper-?v|vethernet|wsl|docker|virtual|loopback|tap-windows|\btap\b|tunnel|tun\b|vpn|tailscale|zerotier|radmin|clash|mihomo|sing-?box|hiddify|openvpn|wireguard|host-only|teredo|isatap|npcap|km-test|wan miniport|wi-?fi direct|hosted network|移动热点|蓝牙网络|bluetooth network|sangfor|easyconnect|anyconnect|fortinet|pppoe|utun/i;
+const ETHERNET_ADAPTER_RE = /以太网|ethernet|本地连接|local area connection|gbe|gigabit|千兆|万兆/i;
+const WIFI_ADAPTER_RE = /wlan|wi-?fi|wireless|无线/i;
 
 interface ManifestFile {
   sourcePath: string;
@@ -70,6 +78,12 @@ interface ReceiveContext {
   };
   done: boolean;
   cancelled: boolean;
+}
+
+interface PhoneShareEntry {
+  name: string;
+  sourcePath: string;
+  size: number;
 }
 
 class FrameReader {
@@ -135,6 +149,17 @@ async function writeFrame(
   });
 }
 
+function uniqueFilePath(root: string, name: string): string {
+  const parsed = path.parse(name);
+  let candidate = path.join(root, name);
+  let suffix = 1;
+  while (fs.existsSync(candidate) || fs.existsSync(`${candidate}.part`)) {
+    candidate = path.join(root, `${parsed.name} (${suffix})${parsed.ext}`);
+    suffix++;
+  }
+  return candidate;
+}
+
 function formatBytes(bytes: number): string {
   if (!bytes || bytes < 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -175,6 +200,27 @@ export function sanitizeRelativePath(root: string, relPath: string): string {
   return destination;
 }
 
+/** Keep only a plain file name for files uploaded from a phone. */
+export function sanitizeUploadName(raw: unknown): string {
+  const value = typeof raw === 'string' ? raw : '';
+  const base = path.basename(value.replace(/\\/g, '/')).trim();
+  if (!base || base === '.' || base === '..') return '';
+  const cleaned = base
+    .replace(/[\u0000-\u001f<>:"|?*]/g, '_')
+    .replace(/[. ]+$/g, '')
+    .slice(0, 180)
+    .replace(/[. ]+$/g, '');
+  if (!cleaned || cleaned === '.' || cleaned === '..') return '';
+  if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$/i.test(cleaned)) return '';
+  return cleaned;
+}
+
+function isPrivateIpv4(address: string): boolean {
+  if (/^10\./.test(address)) return true;
+  if (/^192\.168\./.test(address)) return true;
+  return /^172\.(1[6-9]|2\d|3[01])\./.test(address);
+}
+
 export class LanTransferService {
   private udp: dgram.Socket | null = null;
   private server: net.Server | null = null;
@@ -183,6 +229,11 @@ export class LanTransferService {
   private devices = new Map<string, LanDevice>();
   private activeSockets = new Map<string, net.Socket>();
   private lastProgressAt = new Map<string, number>();
+  private webServer: http.Server | null = null;
+  private webToken = '';
+  private phoneShare: PhoneShareEntry[] = [];
+  private phoneError = '';
+  private phonePageCache: { content: string; mtimeMs: number } | null = null;
 
   constructor(
     private configService: ConfigService,
@@ -230,6 +281,52 @@ export class LanTransferService {
 
   getDevices(): LanDevice[] {
     return Array.from(this.devices.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async getPhoneInfo(): Promise<LanPhoneInfo> {
+    const config = this.getConfig();
+    const files = this.phoneShare.map((entry) => ({ name: entry.name, size: entry.size }));
+    if (!config.enabled || !this.webServer) {
+      return {
+        url: null,
+        qrDataUrl: null,
+        files,
+        error: this.phoneError || (config.enabled ? '手机页面未启动' : '请先启用局域网传输'),
+      };
+    }
+    const { address, name } = this.lanAddress();
+    const url = `http://${address}:${config.webPort}/?t=${this.webToken}`;
+    try {
+      const qrDataUrl = await QRCode.toDataURL(url, { margin: 1, width: 280 });
+      return { url, qrDataUrl, networkName: `${name} · ${address}`, files };
+    } catch (error) {
+      return {
+        url,
+        qrDataUrl: null,
+        networkName: `${name} · ${address}`,
+        files,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  async sharePhoneFiles(paths: string[]): Promise<LanPhoneInfo> {
+    if (!Array.isArray(paths) || paths.length === 0) throw new Error('请选择文件或文件夹');
+    const manifest = this.buildManifest(paths);
+    if (manifest.files.length > MAX_PHONE_FILES) {
+      throw new Error(`一次最多共享 ${MAX_PHONE_FILES} 个文件，请分批选择`);
+    }
+    this.phoneShare = manifest.files.map((file) => ({
+      name: file.relPath.replace(/\\/g, '/'),
+      sourcePath: file.sourcePath,
+      size: file.size,
+    }));
+    return this.getPhoneInfo();
+  }
+
+  async clearPhoneFiles(): Promise<LanPhoneInfo> {
+    this.phoneShare = [];
+    return this.getPhoneInfo();
   }
 
   async enable(): Promise<LanConfig> {
@@ -298,6 +395,9 @@ export class LanTransferService {
       try { socket.destroy(); } catch {}
     }
     this.activeSockets.clear();
+    this.closePhoneServer();
+    this.phoneShare = [];
+    this.phoneError = '';
     if (this.server) {
       try { this.server.close(); } catch {}
       this.server = null;
@@ -346,10 +446,281 @@ export class LanTransferService {
     server.on('error', (error) => console.warn('LAN transfer server error:', error.message));
     this.server = server;
 
+    this.webToken = crypto.randomBytes(18).toString('hex');
+    this.phoneError = '';
+    await this.startPhoneServer().catch((error) => {
+      this.phoneError = `手机页面启动失败: ${error instanceof Error ? error.message : String(error)}`;
+      console.warn('LAN phone server failed:', this.phoneError);
+    });
+
     this.broadcastBeacon();
     this.beaconTimer = setInterval(() => this.broadcastBeacon(), BEACON_INTERVAL_MS);
     this.cleanupTimer = setInterval(() => this.cleanupDevices(), 5_000);
     console.log(`LAN transfer listening on ${config.transferPort}`);
+  }
+
+  private async startPhoneServer(): Promise<void> {
+    if (this.webServer) return;
+    const config = this.getConfig();
+    const server = http.createServer((req, res) => {
+      void this.handlePhoneRequest(req, res);
+    });
+    server.on('clientError', (_error, socket) => {
+      try { socket.destroy(); } catch {}
+    });
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(config.webPort, '0.0.0.0', () => {
+        server.off('error', reject);
+        resolve();
+      });
+    });
+    this.webServer = server;
+    console.log(`LAN phone page listening on ${config.webPort}`);
+  }
+
+  private closePhoneServer(): void {
+    if (!this.webServer) return;
+    try { this.webServer.close(); } catch {}
+    this.webServer = null;
+    this.phonePageCache = null;
+  }
+
+  private isPhoneAuthorized(url: URL): boolean {
+    if (!this.webToken) return false;
+    const provided = Buffer.from(url.searchParams.get('t') || '');
+    const expected = Buffer.from(this.webToken);
+    return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
+  }
+
+  private async handlePhoneRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const url = new URL(req.url || '/', 'http://localhost');
+    if (!this.isPhoneAuthorized(url)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('链接已失效，请在电脑上重新扫码');
+      return;
+    }
+
+    try {
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+        const html = await this.phonePageHtml();
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(html);
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/info') {
+        this.respondJson(res, 200, {
+          deviceName: this.getConfig().deviceName,
+          files: this.phoneShare.map((entry) => ({ name: entry.name, size: entry.size })),
+        });
+        return;
+      }
+      if (req.method === 'GET' && url.pathname.startsWith('/file/')) {
+        this.servePhoneFile(url, res);
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/upload') {
+        this.handlePhoneUpload(req, res, url);
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+    } catch (error) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private servePhoneFile(url: URL, res: http.ServerResponse): void {
+    const match = /^\/file\/(\d+)$/.exec(url.pathname);
+    const index = match ? Number(match[1]) : -1;
+    const entry = this.phoneShare[index];
+    if (!entry) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('文件不存在或已从电脑端移除');
+      return;
+    }
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(entry.sourcePath);
+      if (!stat.isFile()) throw new Error('不是文件');
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('文件不存在或已被移动');
+      return;
+    }
+    const fileName = path.basename(entry.name);
+    const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+    const encoded = encodeURIComponent(fileName).replace(/'/g, '%27').replace(/\*/g, '%2A');
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': stat.size,
+      'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`,
+      'Cache-Control': 'no-store',
+    });
+    const stream = fs.createReadStream(entry.sourcePath);
+    stream.on('error', () => {
+      try { res.destroy(); } catch {}
+    });
+    stream.pipe(res);
+  }
+
+  private handlePhoneUpload(req: http.IncomingMessage, res: http.ServerResponse, url: URL): void {
+    const name = sanitizeUploadName(url.searchParams.get('name'));
+    if (!name) {
+      this.respondJson(res, 400, { error: '无效的文件名' });
+      req.resume();
+      return;
+    }
+    const declared = Number(req.headers['content-length']);
+    const total = Number.isFinite(declared) && declared > 0 ? declared : 0;
+    if (total > MAX_FILE_BYTES) {
+      this.respondJson(res, 413, { error: '文件过大' });
+      req.resume();
+      return;
+    }
+
+    const root = this.phoneUploadRoot();
+    fs.mkdirSync(root, { recursive: true });
+    const finalPath = uniqueFilePath(root, name);
+    const tempPath = `${finalPath}.part`;
+    const transferId = crypto.randomUUID();
+    const progressBase = {
+      transferId,
+      deviceId: 'phone',
+      deviceName: '手机',
+      direction: 'receive' as const,
+      total,
+      filesDone: 0,
+      filesTotal: 1,
+      currentFile: name,
+    };
+    const stream = fs.createWriteStream(tempPath);
+    let bytes = 0;
+    let settled = false;
+    let lastEmit = 0;
+
+    const fail = (message: string): void => {
+      if (settled) return;
+      settled = true;
+      try { req.unpipe(stream); } catch {}
+      try { req.resume(); } catch {}
+      try { stream.destroy(); } catch {}
+      try { fs.rmSync(tempPath, { force: true }); } catch {}
+      this.emitProgress({
+        ...progressBase,
+        state: 'error',
+        bytes,
+        error: message,
+      });
+      this.respondJson(res, 400, { error: message });
+    };
+
+    req.on('data', (chunk: Buffer) => {
+      bytes += chunk.length;
+      if (bytes > MAX_FILE_BYTES) {
+        fail('文件过大');
+        return;
+      }
+      const now = Date.now();
+      if (now - lastEmit >= 150) {
+        lastEmit = now;
+        this.emitProgress({ ...progressBase, state: 'transferring', bytes });
+      }
+    });
+    req.on('aborted', () => fail('上传已中断'));
+    req.on('error', (error) => fail(error.message));
+    stream.on('error', (error) => fail(error.message));
+    stream.on('finish', () => {
+      if (settled) return;
+      if (total > 0 && bytes !== total) {
+        fail(`上传不完整（${bytes}/${total} 字节）`);
+        return;
+      }
+      try {
+        fs.renameSync(tempPath, finalPath);
+      } catch (error) {
+        fail(error instanceof Error ? error.message : String(error));
+        return;
+      }
+      settled = true;
+      this.emitProgress({ ...progressBase, state: 'done', bytes, filesDone: 1 });
+      if (Notification.isSupported()) {
+        new Notification({
+          title: '手机文件已收到',
+          body: `${name} · ${formatBytes(bytes)}`,
+        }).show();
+      }
+      this.respondJson(res, 200, { ok: true, name: path.basename(finalPath), size: bytes });
+    });
+
+    req.pipe(stream);
+  }
+
+  private phoneUploadRoot(): string {
+    const config = this.getConfig();
+    const base = config.downloadDir || path.join(app.getPath('downloads'), 'VibeKit Transfer');
+    return path.join(base, PHONE_UPLOAD_FOLDER);
+  }
+
+  private respondJson(res: http.ServerResponse, status: number, body: unknown): void {
+    if (res.headersSent) {
+      try { res.end(); } catch {}
+      return;
+    }
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(JSON.stringify(body));
+  }
+
+  private async phonePageHtml(): Promise<string> {
+    const filePath = path.join(app.getAppPath(), 'out', 'renderer', 'phone-transfer.html');
+    try {
+      const stat = fs.statSync(filePath);
+      if (this.phonePageCache && this.phonePageCache.mtimeMs === stat.mtimeMs) {
+        return this.phonePageCache.content;
+      }
+      const content = fs.readFileSync(filePath, 'utf-8');
+      this.phonePageCache = { content, mtimeMs: stat.mtimeMs };
+      return content;
+    } catch {
+      // fall through to dev/fallback
+    }
+    const devUrl = process.env.ELECTRON_RENDERER_URL;
+    if (devUrl) {
+      try {
+        const response = await fetch(`${devUrl.replace(/\/$/, '')}/phone-transfer.html`);
+        if (response.ok) return await response.text();
+      } catch {
+        // fall through
+      }
+    }
+    return '<!doctype html><html><body style="background:#0d1117;color:#fff;font-family:sans-serif;padding:24px">phone-transfer.html 未构建，请重新运行 build。</body></html>';
+  }
+
+  private lanAddress(): { name: string; address: string } {
+    const candidates: Array<{ name: string; address: string; score: number }> = [];
+    for (const [name, entries] of Object.entries(os.networkInterfaces())) {
+      for (const entry of entries ?? []) {
+        if (entry.family !== 'IPv4' || entry.internal) continue;
+        if (!entry.address || entry.address.startsWith('127.')) continue;
+        const virtual = VIRTUAL_ADAPTER_RE.test(name);
+        let score = virtual ? -200 : 20;
+        if (!virtual) {
+          if (ETHERNET_ADAPTER_RE.test(name)) score += 70;
+          else if (WIFI_ADAPTER_RE.test(name)) score += 50;
+        }
+        if (isPrivateIpv4(entry.address)) score += 5;
+        if (entry.address.startsWith('169.254.')) score -= 40;
+        if (entry.address.endsWith('.1')) score -= 30;
+        candidates.push({ name, address: entry.address, score });
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const chosen = candidates[0];
+    return chosen ? { name: chosen.name, address: chosen.address } : { name: '本机', address: '127.0.0.1' };
   }
 
   private broadcastBeacon(): void {

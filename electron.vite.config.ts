@@ -56,6 +56,7 @@ export default defineConfig({
           index: resolve(__dirname, 'src/renderer/index.html'),
           recorder: resolve(__dirname, 'src/renderer/recorder.html'),
           phone: resolve(__dirname, 'src/renderer/phone.html'),
+          'phone-transfer': resolve(__dirname, 'src/renderer/phone-transfer.html'),
         },
       },
       minify: 'esbuild',
