@@ -5,7 +5,7 @@ import HotkeyRecorder from './HotkeyRecorder';
 import ThemePicker from './ThemePicker';
 import { applyGlassOpacity, loadGlassOpacity, MIN_GLASS_OPACITY } from '../../theme';
 
-type SettingsTab = 'hotkey' | 'theme' | 'plugins' | 'about';
+type SettingsTab = 'general' | 'hotkey' | 'theme' | 'plugins' | 'about';
 
 interface SettingsPanelProps {
   currentHotkey: string;
@@ -25,6 +25,8 @@ export default function SettingsPanel(props: SettingsPanelProps) {
   const [glassOpacity, setGlassOpacity] = createSignal(1);
   const [updateState, setUpdateState] = createSignal<UpdateState | null>(null);
   const [updateMsg, setUpdateMsg] = createSignal('');
+  const [launchAtStartup, setLaunchAtStartup] = createSignal(false);
+  const [startupMsg, setStartupMsg] = createSignal('');
 
   const loadUpdateState = () => {
     void window.vibekitAPI?.update.getState().then(setUpdateState).catch(() => {});
@@ -32,6 +34,9 @@ export default function SettingsPanel(props: SettingsPanelProps) {
 
   onMount(() => {
     void loadGlassOpacity().then(setGlassOpacity).catch(() => {});
+    void window.vibekitAPI?.settings.get('general.launchAtStartup')
+      .then((value) => setLaunchAtStartup(value === true))
+      .catch(() => {});
     loadUpdateState();
   });
 
@@ -43,6 +48,18 @@ export default function SettingsPanel(props: SettingsPanelProps) {
 
   const handleOpacityCommit = () => {
     void window.vibekitAPI?.settings.set('appearance.glassOpacity', glassOpacity());
+  };
+
+  const handleLaunchAtStartup = async (enabled: boolean) => {
+    setLaunchAtStartup(enabled);
+    setStartupMsg(enabled ? '正在写入登录项…' : '正在移除登录项…');
+    try {
+      await window.vibekitAPI?.settings.set('general.launchAtStartup', enabled);
+      setStartupMsg(enabled ? '已开启，下次登录系统会自动启动' : '已关闭开机自启');
+    } catch (err) {
+      setLaunchAtStartup(!enabled);
+      setStartupMsg('设置失败：' + (err instanceof Error ? err.message : String(err)));
+    }
   };
 
   const handleImport = async () => {
@@ -93,6 +110,13 @@ export default function SettingsPanel(props: SettingsPanelProps) {
         <div class="settings-tabs">
           <button
             class="settings-tab"
+            classList={{ active: tab() === 'general' }}
+            onClick={() => setTab('general')}
+          >
+            通用
+          </button>
+          <button
+            class="settings-tab"
             classList={{ active: tab() === 'hotkey' }}
             onClick={() => setTab('hotkey')}
           >
@@ -127,6 +151,29 @@ export default function SettingsPanel(props: SettingsPanelProps) {
 
       {/* Content */}
       <div class="settings-panel-body">
+        {tab() === 'general' && (
+          <div class="general-settings">
+            <div class="general-card">
+              <div class="general-row">
+                <div class="general-copy">
+                  <div class="general-title">开机自启</div>
+                </div>
+                <label class="general-switch" title="开机自启">
+                  <input
+                    type="checkbox"
+                    checked={launchAtStartup()}
+                    onChange={(e) => void handleLaunchAtStartup(e.currentTarget.checked)}
+                  />
+                  <i></i>
+                </label>
+              </div>
+
+              <Show when={startupMsg()}>
+                <div class="general-status">{startupMsg()}</div>
+              </Show>
+            </div>
+          </div>
+        )}
         {tab() === 'hotkey' && (
           <div>
             <p class="text-xs text-text-secondary mb-1">搜索框</p>
@@ -162,7 +209,6 @@ export default function SettingsPanel(props: SettingsPanelProps) {
                 onInput={(e) => handleOpacityInput(Number(e.currentTarget.value))}
                 onChange={handleOpacityCommit}
               />
-              <p class="appearance-opacity-hint">100% 为完全不透明，数值越低窗口越透明</p>
             </div>
             <ThemePicker
               accentColor={props.accentColor}
@@ -193,7 +239,6 @@ export default function SettingsPanel(props: SettingsPanelProps) {
               <span class="about-name">VibeKit</span>
               <span class="about-version">v{updateState()?.currentVersion ?? '—'}</span>
             </div>
-            <p class="about-tagline">本地离线效率工具箱 · 数据只留在你的电脑</p>
 
             <div class="about-update-card">
               <div class="about-row">
@@ -235,7 +280,6 @@ export default function SettingsPanel(props: SettingsPanelProps) {
               <Show when={updateMsg()}>
                 <p class="about-msg">{updateMsg()}</p>
               </Show>
-              <p class="about-privacy">仅查询 GitHub 公开 Release 版本信息，不上传任何本地数据。</p>
             </div>
           </div>
         )}

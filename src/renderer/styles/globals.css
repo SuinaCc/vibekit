@@ -1115,6 +1115,94 @@ html, body {
   background: var(--color-accent-light) !important;
 }
 
+/* --- General settings --- */
+.general-settings {
+  padding: 4px 2px;
+}
+.general-card {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.general-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.general-copy { min-width: 0; }
+.general-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.general-desc {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.general-hint {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+}
+.general-status {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--color-accent);
+}
+.general-switch {
+  position: relative;
+  width: 38px;
+  height: 21px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.general-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.general-switch i {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition: background 0.18s, border-color 0.18s;
+}
+.general-switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  transition: transform 0.18s, background 0.18s;
+}
+.general-switch input:checked + i {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  border-color: transparent;
+  box-shadow: 0 0 10px var(--color-accent-glow);
+}
+.general-switch input:checked + i::after {
+  transform: translateX(17px);
+  background: #fff;
+}
+.general-switch input:focus-visible + i {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* --- About / update card --- */
 .about-panel {
   padding: 4px 2px;

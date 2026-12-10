@@ -31,6 +31,7 @@ import { registerIpcHandlers } from './ipc/registerHandlers';
 import { ensureAppDirectories, getPluginsDir, getCacheDir, getBuiltinPluginsDir, getPluginDataDir } from './utils/paths';
 import { isMacOS } from './utils/platform';
 import { APP_USER_MODEL_ID, applyWindowIdentity } from './utils/windowIdentity';
+import { applyLaunchAtStartup } from './utils/loginItem';
 import * as fs from 'fs';
 
 // Services
@@ -623,6 +624,15 @@ app.whenReady().then(async () => {
     nativeTheme.themeSource = configService.get().appearance.themeMode === 'light' ? 'light' : 'dark';
   } catch {
     // best effort
+  }
+
+  // Keep the OS login item aligned with the persisted preference. This also
+  // repairs the registration if the user moved/reinstalled the app.
+  try {
+    const startup = applyLaunchAtStartup(configService.get().general.launchAtStartup);
+    if (!startup.supported) console.warn('开机自启不受当前系统支持');
+  } catch (err) {
+    console.warn('同步开机自启失败:', err);
   }
   dataService = new DataService();
   clipboardService = new ClipboardService(configService);

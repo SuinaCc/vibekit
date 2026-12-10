@@ -3,462 +3,2879 @@
 <head><meta charset="utf-8">
 <style>
 :root{
-  --accent:#6366f1;
-  --accent-glow:rgba(99,102,241,0.35);
-  --safe-top:6px;
-  --toolbar-bg:rgba(12,16,24,0.78);
-  --toolbar-border:rgba(255,255,255,0.08);
-  --panel-bg:rgba(255,255,255,0.05);
-  --panel-hover:rgba(255,255,255,0.10);
-  --blackboard-base:#24382b;
-  --blackboard-deep:#18251d;
-  --whiteboard-base:#f6f4ea;
-  --whiteboard-deep:#ebe8dc;
+  --accent:#0a84ff;
+  --accent-soft:rgba(10,132,255,.16);
+  --ui-bg:rgba(29,29,32,.74);
+  --ui-solid:rgba(29,29,32,.94);
+  --ui-border:rgba(255,255,255,.13);
+  --ui-text:#f5f5f7;
+  --ui-text-2:rgba(235,235,245,.62);
+  --ui-hover:rgba(255,255,255,.09);
+  --ui-active:rgba(255,255,255,.14);
+  --ui-shadow:0 18px 50px rgba(0,0,0,.42);
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI','PingFang SC',sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;
+  font-family:var(--font);
   background:transparent;
-  color:#e8e8f0;
-  height:100vh;
-  display:flex;
-  flex-direction:column;
+  color:var(--ui-text);
   overflow:hidden;
-  padding-top:var(--safe-top);
+  -webkit-font-smoothing:antialiased;
 }
+button{font-family:inherit;color:inherit}
+
+/* ---------- stage / infinite canvas ---------- */
+.stage{position:relative;width:100%;height:100%;overflow:hidden}
+.canvas-wrap{
+  position:absolute;inset:0;
+  background:#f6f6f3;
+  transition:background .28s ease;
+  touch-action:none;
+}
+.canvas-wrap[data-board="paper"]{
+  background:
+    radial-gradient(1100px 700px at 24% 8%, rgba(255,255,255,.9), transparent 62%),
+    radial-gradient(900px 650px at 82% 92%, rgba(236,236,232,.9), transparent 60%),
+    #f6f6f3;
+}
+.canvas-wrap[data-board="graphite"]{
+  background:
+    radial-gradient(1000px 700px at 22% 6%, rgba(255,255,255,.035), transparent 62%),
+    #1c1c1e;
+}
+.canvas-wrap[data-board="chalk"]{
+  background:
+    radial-gradient(circle at 18% 14%, rgba(255,255,255,.06), transparent 26%),
+    radial-gradient(circle at 78% 24%, rgba(0,0,0,.16), transparent 32%),
+    radial-gradient(circle at 50% 76%, rgba(255,255,255,.035), transparent 34%),
+    linear-gradient(145deg,#24382b,#18251d);
+}
+.canvas-wrap .canvas-container{position:absolute!important;inset:0;background:transparent!important}
+.canvas-wrap canvas{display:block;background:transparent!important}
+.drag-strip{position:absolute;top:0;left:0;right:0;height:24px;-webkit-app-region:drag;z-index:20}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:absolute;top:0;left:0;right:0;height:54px;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:10px 46px 10px 14px;pointer-events:none;z-index:30;
+}
+.brand,.top-actions{
+  pointer-events:auto;-webkit-app-region:no-drag;
+  background:var(--ui-bg);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid var(--ui-border);
+  box-shadow:0 8px 26px rgba(0,0,0,.16);
+}
+.brand{
+  display:inline-flex;align-items:center;gap:8px;
+  height:32px;padding:0 12px;border-radius:10px;
+  font-size:12.5px;font-weight:600;letter-spacing:.01em;color:var(--ui-text);
+}
+.brand svg{width:15px;height:15px;color:var(--accent)}
+.top-actions{display:flex;align-items:center;gap:2px;height:36px;padding:3px;border-radius:11px}
+.icon-btn{
+  width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:8px;background:transparent;color:var(--ui-text-2);
+  cursor:pointer;transition:background .14s,color .14s;
+}
+.icon-btn:hover{background:var(--ui-hover);color:var(--ui-text)}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:16px;height:16px}
+
+/* ---------- floating toolbar ---------- */
 .toolbar{
-  display:flex;
-  align-items:center;
-  gap:4px;
-  padding:8px 12px;
-  background:var(--toolbar-bg);
-  backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--toolbar-border);
-  flex-shrink:0;
-  flex-wrap:wrap;
-  min-height:48px;
-  position:relative;
-  z-index:2;
-  -webkit-app-region:drag;
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:2px;
+  padding:6px;border-radius:18px;
+  background:var(--ui-bg);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid var(--ui-border);
+  box-shadow:var(--ui-shadow);
+  z-index:30;
+  animation:rise .3s cubic-bezier(.2,.8,.2,1);
 }
-.toolbar button,.toolbar input,.toolbar .color-dot,.toolbar .switch-wrap{-webkit-app-region:no-drag}
-.toolbar .sep{width:1px;height:18px;background:rgba(255,255,255,0.1);margin:0 3px;flex-shrink:0}
+@keyframes rise{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 .tool-btn{
-  padding:5px 9px;
-  border-radius:8px;
-  border:1px solid transparent;
-  background:transparent;
-  color:#ccc;
-  cursor:pointer;
-  font-size:11px;
-  font-family:inherit;
-  white-space:nowrap;
-  transition:all 0.12s;
+  width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:11px;background:transparent;color:var(--ui-text-2);
+  cursor:pointer;transition:background .14s,color .14s,transform .1s;
 }
-.tool-btn:hover{background:var(--panel-hover);color:#fff}
-.tool-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-.color-dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,0.12);cursor:pointer;flex-shrink:0}
-.color-dot:hover{border-color:#fff}
-.color-dot.active{border-color:#fff;box-shadow:0 0 6px var(--accent-glow)}
-#widthSlider{width:64px;accent-color:var(--accent)}
-.toolbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
-.switch-wrap{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:4px 6px 4px 10px;
-  border-radius:999px;
-  background:var(--panel-bg);
-  border:1px solid rgba(255,255,255,0.07);
+.tool-btn:hover{background:var(--ui-hover);color:var(--ui-text)}
+.tool-btn:active{transform:scale(.93)}
+.tool-btn svg{width:19px;height:19px}
+.tool-btn.active{background:var(--accent-soft);color:var(--accent)}
+.tool-btn:disabled{opacity:.32;cursor:default;pointer-events:none}
+.tool-sep{width:1px;height:22px;background:var(--ui-border);margin:0 5px;flex-shrink:0}
+.color-well{
+  width:32px;height:32px;padding:0;border:0;border-radius:50%;
+  background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
 }
-.switch-label{font-size:11px;opacity:0.84;min-width:44px}
-.board-switch{
-  position:relative;
-  width:66px;
-  height:30px;
-  border:none;
-  border-radius:999px;
-  cursor:pointer;
-  background:linear-gradient(90deg,#304c3b,#eef0e4);
-  padding:0;
-  transition:all 0.18s ease;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);
+.color-well i{
+  display:block;width:18px;height:18px;border-radius:50%;
+  background:#1d1d1f;border:2px solid rgba(255,255,255,.85);
+  box-shadow:0 0 0 1px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.28);
+  transition:transform .12s;
 }
-.board-switch:hover{transform:translateY(-1px)}
-.board-switch-thumb{
-  position:absolute;
-  top:3px;
-  left:3px;
-  width:24px;
-  height:24px;
-  border-radius:50%;
-  background:#f4f1e8;
-  box-shadow:0 2px 10px rgba(0,0,0,0.24);
-  transition:transform 0.18s ease, background 0.18s ease;
+.color-well:hover i{transform:scale(1.12)}
+
+/* ---------- popovers ---------- */
+.pop-wrap{position:relative;display:inline-flex}
+.popover{
+  position:absolute;bottom:calc(100% + 12px);left:50%;
+  transform:translateX(-50%) translateY(4px) scale(.97);
+  transform-origin:bottom center;
+  background:var(--ui-solid);
+  -webkit-backdrop-filter:blur(34px) saturate(180%);
+  backdrop-filter:blur(34px) saturate(180%);
+  border:1px solid var(--ui-border);
+  border-radius:16px;
+  box-shadow:0 22px 60px rgba(0,0,0,.34);
+  padding:12px;
+  z-index:50;
+  opacity:0;pointer-events:none;
+  transition:opacity .16s ease,transform .16s cubic-bezier(.2,.8,.2,1);
 }
-.board-switch[data-mode="whiteboard"] .board-switch-thumb{transform:translateX(36px);background:#ffffff}
-.board-switch-icon{
-  position:absolute;
-  top:50%;
-  transform:translateY(-50%);
-  font-size:12px;
-  line-height:1;
-  opacity:0.9;
-  pointer-events:none;
+.popover.open{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}
+.pop-title{font-size:10.5px;font-weight:600;color:var(--ui-text-2);letter-spacing:.03em;margin:2px 2px 8px}
+.pop-title + .pop-title{margin-top:12px}
+.swatches{display:grid;grid-template-columns:repeat(8,20px);justify-content:space-between;gap:6px}
+.swatch{
+  width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;
+  transition:transform .12s,border-color .12s;justify-self:center;
 }
-.board-switch-icon.left{left:9px;color:#eef6ea}
-.board-switch-icon.right{right:8px;color:#34423c}
-.canvas-wrap{flex:1;position:relative;overflow:hidden}
-.canvas-wrap::before,.canvas-wrap::after{content:"";position:absolute;inset:0;pointer-events:none}
-.canvas-wrap::before{
-  opacity:0;
-  transition:opacity 0.2s ease;
-  background:
-    radial-gradient(circle at 18% 14%, rgba(255,255,255,0.07), transparent 26%),
-    radial-gradient(circle at 78% 24%, rgba(0,0,0,0.18), transparent 32%),
-    radial-gradient(circle at 50% 76%, rgba(255,255,255,0.04), transparent 34%),
-    repeating-linear-gradient(0deg, transparent 0 11px, rgba(255,255,255,0.02) 11px 12px),
-    repeating-linear-gradient(90deg, transparent 0 13px, rgba(255,255,255,0.015) 13px 14px),
-    linear-gradient(145deg, var(--blackboard-base), var(--blackboard-deep));
+.swatch:hover{transform:scale(1.14)}
+.swatch.active{border-color:var(--ui-text);box-shadow:0 0 0 2px var(--ui-solid),0 0 0 3px var(--ui-text-2)}
+.note-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.note-swatches .swatch{width:26px;height:26px;border-radius:8px}
+.width-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--ui-border)}
+.width-row span{font-size:11px;color:var(--ui-text-2);white-space:nowrap}
+.width-row b{font-size:11px;font-weight:600;min-width:16px;text-align:right}
+.width-row input[type="range"]{flex:1;accent-color:var(--accent);height:20px}
+.shape-pop{width:176px}
+.shape-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.shape-opt{
+  height:46px;border:0;border-radius:10px;background:transparent;color:var(--ui-text-2);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .12s,color .12s;
 }
-.canvas-wrap::after{
-  background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent 14%, transparent 86%, rgba(0,0,0,0.12));
+.shape-opt:hover{background:var(--ui-hover);color:var(--ui-text)}
+.shape-opt.active{background:var(--accent-soft);color:var(--accent)}
+.shape-opt svg{width:20px;height:20px}
+.connect-pop{width:228px}
+.seg-row{display:flex;gap:4px}
+.seg-btn{
+  flex:1;height:29px;border:0;border-radius:8px;background:rgba(255,255,255,.06);
+  color:var(--ui-text-2);font-size:11.5px;font-weight:500;cursor:pointer;
+  transition:background .12s,color .12s;
 }
-.canvas-wrap.mode-blackboard::before{opacity:1}
-.canvas-wrap.mode-whiteboard{
-  background:
-    radial-gradient(circle at 16% 12%, rgba(255,255,255,0.95), transparent 24%),
-    linear-gradient(145deg, var(--whiteboard-base), var(--whiteboard-deep));
+.seg-btn:hover{background:var(--ui-hover);color:var(--ui-text)}
+.seg-btn.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.connect-tip{font-size:10.5px;color:var(--ui-text-2);margin-top:10px;line-height:1.5}
+
+/* ---------- ProcessOn-style connection anchors (hover only) ---------- */
+.node-anchors{position:absolute;inset:0;z-index:18;pointer-events:none;display:none}
+.node-anchors.show{display:block}
+.node-anchor{
+  position:absolute;width:15px;height:15px;padding:0;border-radius:50%;
+  border:2px solid var(--accent);background:var(--ui-solid);
+  box-shadow:0 2px 9px rgba(0,0,0,.28);
+  transform:translate(-50%,-50%);cursor:crosshair;pointer-events:auto;
+  transition:transform .13s ease,background .13s ease;
 }
-.mode-indicator{
-  position:absolute;
-  bottom:12px;
-  right:12px;
-  font-size:10px;
-  opacity:0.38;
-  pointer-events:none;
-  padding:5px 9px;
-  border-radius:999px;
-  background:rgba(0,0,0,0.18);
-  backdrop-filter:blur(10px);
-  letter-spacing:0.04em;
+/* Generous invisible hit zone: dots stay easy to grab at any zoom. */
+.node-anchor::after{content:"";position:absolute;inset:-12px;border-radius:50%}
+.node-anchor:hover{transform:translate(-50%,-50%) scale(1.35);background:var(--accent)}
+
+/* ---------- image drop overlay ---------- */
+.drop-veil{
+  position:absolute;inset:14px;z-index:80;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(10,132,255,.09);
+  border:2px dashed rgba(10,132,255,.55);
+  opacity:0;pointer-events:none;transition:opacity .16s ease;
 }
-.tool-btn-wrap{position:relative}
-.style-dropdown{display:none;position:absolute;top:100%;left:0;background:rgba(20,24,36,0.96);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:4px;z-index:20;min-width:130px;backdrop-filter:blur(14px)}
-.tool-btn-wrap:hover .style-dropdown{display:block}
-.style-opt{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:11px;color:#bbb;white-space:nowrap;transition:all 0.1s}
-.style-opt:hover{background:rgba(255,255,255,0.1);color:#fff}
-.style-opt.active{color:#fff;background:rgba(99,102,241,0.25)}
-.style-opt svg{flex-shrink:0}
-</style></head>
+.drop-veil.show{opacity:1}
+.drop-card{
+  display:inline-flex;align-items:center;gap:9px;padding:11px 17px;border-radius:12px;
+  background:var(--ui-solid);border:1px solid var(--ui-border);
+  color:var(--ui-text);font-size:12.5px;font-weight:600;
+  box-shadow:0 16px 44px rgba(0,0,0,.3);
+  -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+}
+.drop-card svg{width:17px;height:17px;color:var(--accent)}
+
+/* ---------- top-right menu ---------- */
+.menu{
+  position:absolute;top:54px;right:14px;width:200px;padding:6px;
+  background:var(--ui-solid);
+  -webkit-backdrop-filter:blur(34px) saturate(180%);
+  backdrop-filter:blur(34px) saturate(180%);
+  border:1px solid var(--ui-border);border-radius:14px;
+  box-shadow:0 22px 60px rgba(0,0,0,.34);
+  z-index:60;opacity:0;pointer-events:none;
+  transform:translateY(-4px) scale(.98);transform-origin:top right;
+  transition:opacity .15s ease,transform .15s ease;
+}
+.menu.open{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+.menu-label{font-size:10px;font-weight:600;color:var(--ui-text-2);padding:6px 9px 4px;letter-spacing:.04em}
+.menu-item{
+  width:100%;display:flex;align-items:center;gap:9px;height:31px;padding:0 9px;
+  border:0;border-radius:8px;background:transparent;color:var(--ui-text);
+  font-size:12px;cursor:pointer;text-align:left;transition:background .12s;
+}
+.menu-item:hover{background:var(--ui-hover)}
+.menu-item .board-swatch{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
+.menu-item.active{color:var(--accent)}
+.menu-item.active::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:auto}
+.menu-sep{height:1px;background:var(--ui-border);margin:5px 6px}
+.menu-item.danger{color:#ff6961}
+.menu-item svg{width:15px;height:15px;flex-shrink:0;opacity:.8}
+
+/* ---------- zoom + hint ---------- */
+.zoombar{
+  position:absolute;right:18px;bottom:18px;display:flex;align-items:center;gap:1px;
+  padding:4px;border-radius:12px;background:var(--ui-bg);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid var(--ui-border);box-shadow:0 10px 30px rgba(0,0,0,.2);
+  z-index:30;
+}
+.zoom-btn{
+  min-width:29px;height:28px;padding:0 6px;border:0;border-radius:8px;background:transparent;
+  color:var(--ui-text-2);font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;transition:background .12s,color .12s;
+}
+.zoom-btn:hover{background:var(--ui-hover);color:var(--ui-text)}
+.zoom-btn svg{width:15px;height:15px}
+.zoom-label{min-width:46px;font-variant-numeric:tabular-nums}
+.zoom-sep{width:1px;height:16px;background:var(--ui-border);margin:0 3px}
+.hintline{
+  position:absolute;left:18px;bottom:21px;
+  font-size:10.5px;color:var(--ui-text-2);letter-spacing:.01em;
+  padding:6px 10px;border-radius:9px;background:var(--ui-bg);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border:1px solid var(--ui-border);pointer-events:none;z-index:25;
+  transition:opacity .3s;
+}
+.hintline b{font-weight:600;color:var(--ui-text)}
+body.has-content .hintline{opacity:.55}
+.toast{
+  position:absolute;left:50%;bottom:78px;transform:translateX(-50%) translateY(6px);
+  padding:8px 14px;border-radius:10px;background:var(--ui-solid);border:1px solid var(--ui-border);
+  color:var(--ui-text);font-size:12px;box-shadow:0 14px 40px rgba(0,0,0,.3);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:70;max-width:70vw;
+  -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.recover-chip{
+  position:absolute;left:50%;top:64px;transform:translateX(-50%) translateY(-6px);
+  display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;
+  border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-solid);color:var(--ui-text);
+  font-size:12px;font-weight:500;cursor:pointer;z-index:35;
+  -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+  box-shadow:0 12px 34px rgba(0,0,0,.28);
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;
+}
+.recover-chip.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.recover-chip svg{width:14px;height:14px;color:var(--accent)}
+@media (max-width:840px){.hintline{display:none}}
+@media (max-width:620px){.zoombar{display:none}}
+</style>
+<link rel="stylesheet" href="light.css">
+</head>
 <body>
-<div class="toolbar" id="toolbar">
-  <button class="tool-btn tool-toggle active" id="btnPen" onclick="setTool('pen')" title="画笔 P"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
-  <button class="tool-btn tool-toggle" id="btnEraser" onclick="setTool('eraser')" title="橡皮 E"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21H9l-7-7 9-9 4 4"/><path d="m6 18 6-6"/><path d="m15 9 3-3"/></svg></button>
-  <button class="tool-btn tool-toggle" id="btnRect" onclick="setTool('rect')" title="矩形 R"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
-  <button class="tool-btn tool-toggle" id="btnCircle" onclick="setTool('circle')" title="圆形 C"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg></button>
-  <button class="tool-btn tool-toggle" id="btnTri" onclick="setTool('triangle')" title="三角形 T"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 18H3z"/></svg></button>
-  <div class="tool-btn-wrap"><button class="tool-btn tool-toggle" id="btnArrow" onclick="setTool('arrow')" title="箭头 A"><svg id="svgArrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button><div class="style-dropdown" id="arrowDropdown"></div></div>
-  <button class="tool-btn tool-toggle" id="btnLine" onclick="setTool('line')" title="直线 L"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5"/></svg></button>
-  <div class="tool-btn-wrap"><button class="tool-btn tool-toggle" id="btnDash" onclick="setTool('dashline')" title="虚线 D"><svg id="svgDash" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><path d="M5 19 19 5"/></svg></button><div class="style-dropdown" id="dashDropdown"></div></div>
-  <span class="sep"></span>
-  <button class="tool-btn" id="btnUndo" onclick="undo()" title="撤销 Ctrl+Z"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h11a5 5 0 0 1 0 10H8"/><path d="m4 7 3-3"/><path d="m4 7 3 3"/></svg></button>
-  <button class="tool-btn" id="btnRedo" onclick="redo()" title="重做 Ctrl+Y"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H9a5 5 0 0 0 0 10h7"/><path d="m20 7-3-3"/><path d="m20 7-3 3"/></svg></button>
-  <span class="sep"></span>
-  <div id="colorPalette" style="display:flex;gap:3px;align-items:center"></div>
-  <input type="range" id="widthSlider" min="1" max="20" value="3" oninput="updateWidth()" title="线宽">
-  <span style="font-size:9px;opacity:0.4;min-width:16px" id="widthLabel">3</span>
-  <div class="toolbar-right">
-    <div class="switch-wrap" title="切换黑板/白板">
-      <span class="switch-label" id="switchLabel">黑板</span>
-      <button class="board-switch" id="boardSwitch" data-mode="blackboard" onclick="toggleBoard()" aria-label="切换黑板/白板">
-        <span class="board-switch-icon left">黑</span>
-        <span class="board-switch-icon right">白</span>
-        <span class="board-switch-thumb"></span>
+<div class="stage">
+  <div class="canvas-wrap" id="canvasWrap" data-board="paper">
+    <canvas id="c"></canvas>
+  </div>
+  <div class="node-anchors" id="nodeAnchors" aria-hidden="true">
+    <button type="button" class="node-anchor" data-side="top" title="拖到另一个对象连线"></button>
+    <button type="button" class="node-anchor" data-side="right" title="拖到另一个对象连线"></button>
+    <button type="button" class="node-anchor" data-side="bottom" title="拖到另一个对象连线"></button>
+    <button type="button" class="node-anchor" data-side="left" title="拖到另一个对象连线"></button>
+  </div>
+  <div class="drop-veil" id="dropVeil">
+    <div class="drop-card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>
+      松开以插入图片
+    </div>
+  </div>
+  <div class="drag-strip"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8.5V21h18V8.5Z"/><path d="M8 21v-7h8v7"/><path d="M12 3v6"/></svg>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnExportPng" title="导出图片">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+      </button>
+      <button class="icon-btn" id="btnMore" title="更多">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
       </button>
     </div>
-<button class="tool-btn" onclick="clearCanvas()" title="清除画布"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
-    <button class="tool-btn" onclick="saveToFile()" title="保存"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></button>
-    <button class="tool-btn" onclick="loadFromFile()" title="加载"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
+  </header>
+
+  <div class="toolbar" id="toolbar">
+    <button class="tool-btn active" data-tool="select" title="选择 V">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l7.5 17 2.2-6.6L21 11.2Z"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="pen" title="画笔 P">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2.5 21.5l1-5Z"/><path d="m15 5 4 4"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="eraser" title="橡皮 E">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H9l-6-6a2 2 0 0 1 0-2.8l7.2-7.2a2 2 0 0 1 2.8 0L20 11a2 2 0 0 1 0 2.8L13 20"/><path d="m6.5 12.5 6 6"/></svg>
+    </button>
+
+    <div class="pop-wrap">
+      <button class="tool-btn" id="btnShape" data-tool="shape" title="形状">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="9" height="9" rx="2"/><circle cx="16.5" cy="16.5" r="4.5"/></svg>
+      </button>
+      <div class="popover shape-pop" id="shapePop">
+        <div class="pop-title">形状</div>
+        <div class="shape-grid" id="shapeGrid"></div>
+      </div>
+    </div>
+
+    <button class="tool-btn" data-tool="sticky" title="便签 N">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v11l-5 5H4Z"/><path d="M20 15h-5v5"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="text" title="文字 T">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>
+    </button>
+    <button class="tool-btn" id="btnImage" title="插入图片">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>
+    </button>
+
+    <div class="pop-wrap">
+      <button class="tool-btn" data-tool="connect" id="btnConnect" title="连线">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M7.5 16.5 16.5 7.5"/><path d="M12 5.5h6.5V12"/></svg>
+      </button>
+      <div class="popover connect-pop" id="connectPop">
+        <div class="pop-title">连线样式</div>
+        <div class="seg-row" id="connLineStyles">
+          <button type="button" class="seg-btn" data-line-style="solid">实线</button>
+          <button type="button" class="seg-btn" data-line-style="dashed">虚线</button>
+          <button type="button" class="seg-btn" data-line-style="dotted">点线</button>
+        </div>
+        <div class="pop-title">走线</div>
+        <div class="seg-row" id="connPaths">
+          <button type="button" class="seg-btn" data-conn-route="straight">直线</button>
+          <button type="button" class="seg-btn" data-conn-route="elbow">折线</button>
+          <button type="button" class="seg-btn" data-conn-route="curve">曲线</button>
+        </div>
+        <div class="pop-title">箭头</div>
+        <div class="seg-row" id="connArrows">
+          <button type="button" class="seg-btn" data-arrows="none">无</button>
+          <button type="button" class="seg-btn" data-arrows="end">单向</button>
+          <button type="button" class="seg-btn" data-arrows="both">双向</button>
+        </div>
+        <div class="connect-tip">悬停对象，从四边圆点拖出连线；点圆点后再点目标也可。双击连线切换直线 / 折线 / 曲线。</div>
+      </div>
+    </div>
+
+    <span class="tool-sep"></span>
+
+    <div class="pop-wrap">
+      <button class="color-well" id="colorWell" title="颜色与线宽"><i id="colorWellDot"></i></button>
+      <div class="popover" id="colorPop" style="width:224px">
+        <div class="pop-title">颜色</div>
+        <div class="swatches" id="swatches"></div>
+        <div class="pop-title">便签颜色</div>
+        <div class="note-swatches" id="noteSwatches"></div>
+        <div class="width-row">
+          <span>线宽</span>
+          <input type="range" id="widthRange" min="1" max="24" step="1" value="3">
+          <b id="widthValue">3</b>
+        </div>
+      </div>
+    </div>
+
+    <span class="tool-sep"></span>
+
+    <button class="tool-btn" id="btnUndo" title="撤销 Ctrl+Z">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11a5 5 0 0 1 0 10H8"/><path d="m4 7 3-3"/><path d="m4 7 3 3"/></svg>
+    </button>
+    <button class="tool-btn" id="btnRedo" title="重做 Ctrl+Y">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H9a5 5 0 0 0 0 10h7"/><path d="m20 7-3-3"/><path d="m20 7-3 3"/></svg>
+    </button>
   </div>
-</div>
-<div class="canvas-wrap mode-blackboard" id="canvasWrap">
-  <canvas id="c"></canvas>
-  <div class="mode-indicator" id="modeLabel">黑板模式</div>
+
+  <div class="zoombar">
+    <button class="zoom-btn" id="zoomOut" title="缩小">−</button>
+    <button class="zoom-btn zoom-label" id="zoomReset" title="恢复 100%">100%</button>
+    <button class="zoom-btn" id="zoomIn" title="放大">+</button>
+    <span class="zoom-sep"></span>
+    <button class="zoom-btn" id="btnFit" title="适应内容">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M15 20h5v-5"/></svg>
+    </button>
+  </div>
+
+  <div class="hintline"><b>空格</b> 拖动平移 · <b>Ctrl/⌘ + 滚轮</b> 缩放 · <b>双击</b> 编辑文字</div>
+  <div class="toast" id="toast"></div>
+  <button class="recover-chip" id="recoverChip">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M4.6 8.8A8 8 0 1 1 4 12"/></svg>
+    内容在别处 · 回到内容
+  </button>
+
+  <div class="menu" id="moreMenu">
+    <div class="menu-label">画布背景</div>
+    <button class="menu-item" data-board-theme="paper"><i class="board-swatch" style="background:#f6f6f3"></i>纸白</button>
+    <button class="menu-item" data-board-theme="graphite"><i class="board-swatch" style="background:#1c1c1e"></i>石墨</button>
+    <button class="menu-item" data-board-theme="chalk"><i class="board-swatch" style="background:#24382b"></i>黑板</button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" id="menuSave">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+      保存工程
+    </button>
+    <button class="menu-item" id="menuLoad">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z"/></svg>
+      载入工程
+    </button>
+    <div class="menu-sep"></div>
+    <button class="menu-item danger" id="menuClear">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/></svg>
+      清除画布
+    </button>
+  </div>
+
+  <input type="file" id="imageInput" accept="image/*" hidden>
+  <input type="file" id="jsonInput" accept=".json,application/json" hidden>
 </div>
 
 <script src="app://local.whiteboard/fabric.min.js"></script>
 <script src="app://__vibekit__/bridge.js?pluginId=local.whiteboard"></script>
 <script>
-if(typeof fabric==='undefined'){document.body.innerHTML='<div style="padding:40px;text-align:center;color:#fca5a5">Fabric.js 加载失败</div>';throw new Error('Fabric.js not loaded');}
-
-var BLACKBOARD_BG='#24382b',WHITEBOARD_BG='#f6f4ea';
-var canvas,undoStack=[],redoStack=[],MAX_UNDO=50;
-var currentTool='pen',isBlackboard=true,currentColor='#ffffff',currentWidth=3;
-var arrowStyles=['single','double','filled','filled-double'],arrowIdx=0;
-var dashPatterns=[[8,4],[4,4],[12,6],[2,2],[16,8],[6,2],[1,1],[20,5,5,5]],dashIdx=0;
-var isDrawing=false,startX,startY,drawObj;
-
-var bbColors=['#ffffff','#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dabf7','#da77f2','#9775fa'];
-var wbColors=['#000000','#e03131','#1971c2','#2f9e44','#e8590c','#862e9c','#495057','#1c7ed6'];
-
-function init(){
-  var wrap=document.getElementById('canvasWrap');
-  if(!wrap){document.body.innerHTML='<div style="padding:40px;text-align:center;color:#fca5a5">容器未找到</div>';return}
-  var w=wrap.clientWidth||1220,h=wrap.clientHeight||800;
-  try{
-    canvas=new fabric.Canvas('c',{width:w,height:h,backgroundColor:BLACKBOARD_BG,selectionColor:'rgba(99,102,241,0.2)'});
-    fabric.Object.prototype.set({transparentCorners:false,cornerColor:'#6366f1',cornerStyle:'circle',borderColor:'#6366f1',cornerSize:8});
-  }catch(e){document.body.innerHTML='<div style="padding:40px;text-align:center;color:#fca5a5">Canvas 初始化失败: '+e.message+'</div>';return}
-  canvas.freeDrawingBrush.width=currentWidth;
-  canvas.freeDrawingBrush.color=currentColor;
-  canvas.freeDrawingBrush.strokeLineCap='round';
-  canvas.freeDrawingBrush.strokeLineJoin='round';
-  canvas.isDrawingMode=true;
-  canvas.on('mouse:down',onMouseDown);
-  canvas.on('mouse:up',onMouseUp);
-  canvas.on('mouse:move',onMouseMove);
-  canvas.on('object:modified',function(){saveState()});
-  window.addEventListener('resize',function(){var w2=wrap.clientWidth,h2=wrap.clientHeight;canvas.setWidth(w2);canvas.setHeight(h2);canvas.renderAll()});
-  window.addEventListener('keydown',onKey);
-  applyBoardMode(false);
-  buildPalette();
-  updateModeLabel();
-  initStyleDropdowns();
-  autoLoad();
+if (typeof fabric === 'undefined') {
+  document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#fca5a5">Fabric.js 加载失败</div>';
+  throw new Error('Fabric.js not loaded');
 }
 
-function buildPalette(){
-  var colors=isBlackboard?bbColors:wbColors;
-  var el=document.getElementById('colorPalette');el.innerHTML='';
-  colors.forEach(function(c){
-    var d=document.createElement('span');d.className='color-dot';
-    if(c===currentColor)d.classList.add('active');
-    d.style.background=c;d.onclick=function(){currentColor=c;buildPalette();updateBrush()};
-    el.appendChild(d);
-  });
-  updateBrush();
-}
+(function () {
+  'use strict';
 
-function updateBrush(){
-  if(!canvas)return;
-  if(currentTool==='eraser'){
-    canvas.freeDrawingBrush.color=isBlackboard?BLACKBOARD_BG:WHITEBOARD_BG;
-    canvas.freeDrawingBrush.width=Math.max(currentWidth*1.5,6);
-    canvas.freeDrawingBrush.shadow=null;
-    return;
-  }
-  canvas.freeDrawingBrush.color=currentColor;
-  canvas.freeDrawingBrush.width=currentWidth;
-  canvas.freeDrawingBrush.shadow=isBlackboard
-    ? new fabric.Shadow({color:'rgba(245,241,232,0.18)',blur:1,offsetX:0,offsetY:0})
-    : null;
-}
-
-function updateWidth(){
-  currentWidth=parseInt(document.getElementById('widthSlider').value,10);
-  document.getElementById('widthLabel').textContent=currentWidth;
-  updateBrush();
-}
-
-function selectArrowStyle(idx){arrowIdx=idx;updateArrowDropdown();updateArrowIcon()}
-function updateArrowDropdown(){
-  var dd=document.getElementById('arrowDropdown');
-  var svgs=[];
-  svgs[0]='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
-  svgs[1]='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/><path d="m12 19-7-7 7-7"/></svg>';
-  svgs[2]='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><polygon points="19,12 12,5 12,19" fill="currentColor"/></svg>';
-  svgs[3]='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><polygon points="19,12 12,5 12,19" fill="currentColor"/><polygon points="5,12 12,5 12,19" fill="currentColor"/></svg>';
-  var names=['单箭头','双箭头','实心箭头','实心双头'];
-  dd.innerHTML=arrowStyles.map(function(s,i){
-    return '<div class="style-opt'+(i===arrowIdx?' active':'')+'" onmousedown="event.stopPropagation();event.preventDefault();selectArrowStyle('+i+')">'+svgs[i]+names[i]+'</div>';
-  }).join('');
-}
-function updateArrowIcon(){
-  var b=document.getElementById('svgArrow');if(!b)return;
-  var t='<path d="M5 12h14"/>';
-  if(arrowIdx===0){b.innerHTML=t+'<path d="m12 5 7 7-7 7"/>'}
-  else if(arrowIdx===1){b.innerHTML=t+'<path d="m12 5 7 7-7 7"/><path d="m12 19-7-7 7-7"/>'}
-  else if(arrowIdx===2){b.innerHTML=t+'<polygon points="19,12 12,5 12,19" fill="currentColor"/>'}
-  else{b.innerHTML=t+'<polygon points="19,12 12,5 12,19" fill="currentColor"/><polygon points="5,12 12,5 12,19" fill="currentColor"/>'}
-}
-
-function selectDashStyle(idx){dashIdx=idx;updateDashDropdown();updateDashIcon()}
-function updateDashDropdown(){
-  var dd=document.getElementById('dashDropdown');
-  dd.innerHTML=dashPatterns.map(function(p,i){
-    return '<div class="style-opt'+(i===dashIdx?' active':'')+'" onmousedown="event.stopPropagation();event.preventDefault();selectDashStyle('+i+')"><svg width="20" height="10" viewBox="0 0 24 10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="'+p.join(' ')+'"><line x1="1" y1="5" x2="23" y2="5"/></svg>['+p.join(',')+']</div>';
-  }).join('');
-}
-function updateDashIcon(){
-  var b=document.getElementById('svgDash');if(!b)return;
-  b.setAttribute('stroke-dasharray',dashPatterns[dashIdx].join(' '));
-}
-
-function initStyleDropdowns(){updateArrowDropdown();updateDashDropdown()}
-
-function setTool(tool){
-  currentTool=tool;
-  var btns=document.querySelectorAll('.tool-toggle');
-  for(var i=0;i<btns.length;i++)btns[i].classList.remove('active');
-  var map={pen:'btnPen',eraser:'btnEraser',rect:'btnRect',circle:'btnCircle',triangle:'btnTri',arrow:'btnArrow',line:'btnLine',dashline:'btnDash'};
-  var b=document.getElementById(map[tool]);if(b)b.classList.add('active');
-  canvas.isDrawingMode=(tool==='pen'||tool==='eraser');
-  canvas.selection=false;
-  canvas.getObjects().forEach(function(obj){obj.selectable=false;obj.evented=false;});
-  canvas.discardActiveObject();
-  updateBrush();
-  canvas.renderAll();
-}
-
-function createShapeProps(){
-  return {
-    left:startX,
-    top:startY,
-    stroke:currentColor,
-    strokeWidth:currentWidth,
-    fill:'transparent',
-    strokeLineCap:'round',
-    strokeLineJoin:'round',
-    shadow:isBlackboard?new fabric.Shadow({color:'rgba(245,241,232,0.14)',blur:1,offsetX:0,offsetY:0}):null
+  var FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','PingFang SC',sans-serif";
+  var THEMES = {
+    paper: {
+      bg: '#f6f6f3', ink: '#1d1d1f',
+      colors: ['#1d1d1f', '#8e8e93', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2'],
+    },
+    graphite: {
+      bg: '#1c1c1e', ink: '#f5f5f7',
+      colors: ['#f5f5f7', '#98989d', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2'],
+    },
+    chalk: {
+      bg: '#24382b', ink: '#f6f4ea',
+      colors: ['#ffffff', '#d7e3d0', '#ff8a80', '#ffb74d', '#ffe082', '#81c784', '#64b5f6', '#ce93d8'],
+    },
   };
-}
+  var NOTE_COLORS = ['#ffe08a', '#ffc9c9', '#bfdbfe', '#bbf7d0', '#e9d5ff'];
+  var SHAPES = [
+    { key: 'rect', name: '矩形' },
+    { key: 'circle', name: '圆形' },
+    { key: 'triangle', name: '三角' },
+    { key: 'line', name: '直线' },
+    { key: 'arrow', name: '箭头' },
+    { key: 'dash', name: '虚线' },
+  ];
+  var SHAPE_ICONS = {
+    rect: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/>',
+    circle: '<circle cx="12" cy="12" r="8.5"/>',
+    triangle: '<path d="M12 3.5 21 20H3z"/>',
+    line: '<path d="M5 19 19 5"/>',
+    arrow: '<path d="M4 12h15"/><path d="m14 6 6 6-6 6"/>',
+    dash: '<path d="M4 12h16" stroke-dasharray="4 3"/>',
+  };
 
-function onMouseDown(o){
-  if(currentTool==='pen'||currentTool==='eraser')return;
-  if(o.target)return;
-  var p=canvas.getPointer(o.e);startX=p.x;startY=p.y;isDrawing=true;
-  var props=createShapeProps();
-  switch(currentTool){
-    case'rect':drawObj=new fabric.Rect(Object.assign(props,{width:0,height:0}));break;
-    case'circle':drawObj=new fabric.Ellipse(Object.assign(props,{rx:0,ry:0}));break;
-    case'triangle':drawObj=new fabric.Triangle(Object.assign(props,{width:0,height:0}));break;
-    case'arrow':case'line':drawObj=new fabric.Line([startX,startY,startX,startY],props);break;
-    case'dashline':drawObj=new fabric.Line([startX,startY,startX,startY],Object.assign(props,{strokeDashArray:dashPatterns[dashIdx]}));break;
+  var state = {
+    tool: 'select',
+    shape: 'rect',
+    color: THEMES.paper.ink,
+    width: 3,
+    noteColor: NOTE_COLORS[0],
+    theme: 'paper',
+    lineStyle: 'solid',
+    arrows: 'end',
+    route: 'straight',
+  };
+  var canvas = null;
+  var wrap = null;
+  var undoStack = [];
+  var redoStack = [];
+  var MAX_UNDO = 50;
+  var loading = false;
+  var panning = false;
+  var spaceDown = false;
+  var lastPan = null;
+  var drawObj = null;
+  var drawStart = null;
+  var eraserStroke = null;
+  var eraserPoints = [];
+  var eraserLast = null;
+  var connectSource = null;
+  var connectHighlight = null;
+  var connectPointer = null;
+  var connectAnchor = '';
+  var anchorDrag = null;
+  var hoverNode = null;
+  var anchorHideTimer = 0;
+  var transformingNode = false;
+  var saveTimer = 0;
+  var viewTimer = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(message) {
+    var el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
-  if(drawObj){canvas.add(drawObj);canvas.renderAll()}
-}
 
-function onMouseUp(){
-  if(currentTool==='pen'||currentTool==='eraser'){saveState();return}
-  if(!isDrawing||!drawObj)return;isDrawing=false;
-  if(currentTool==='arrow')addArrow(drawObj);
-  if(drawObj.width===0&&drawObj.height===0&&(!drawObj.x1||drawObj.x1===drawObj.x2)){canvas.remove(drawObj);canvas.renderAll();drawObj=null;return}
-  saveState();drawObj=null;
-}
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 
-function onMouseMove(o){
-  if(!isDrawing||!drawObj||currentTool==='pen'||currentTool==='eraser')return;
-  var p=canvas.getPointer(o.e);var w=p.x-startX,h=p.y-startY;
-  var sw=w<0?-1:1,sh=h<0?-1:1;
-  if(o.e.shiftKey){var s=Math.max(Math.abs(w),Math.abs(h));w=s*sw;h=s*sh}
-  switch(currentTool){
-    case'rect':drawObj.set({width:Math.abs(w),height:Math.abs(h),left:w<0?p.x:startX,top:h<0?p.y:startY});break;
-    case'circle':var rx=Math.abs(w)/2,ry=Math.abs(h)/2;drawObj.set({rx:rx,ry:ry,left:startX-rx*(w<0?-1:1),top:startY-ry*(h<0?-1:1)});break;
-    case'triangle':drawObj.set({width:Math.abs(w),height:Math.abs(h),left:w<0?p.x:startX,top:h<0?p.y:startY});break;
-    case'arrow':case'line':case'dashline':drawObj.set({x2:p.x,y2:p.y});break;
+  function tint(hex, alpha) {
+    var c = new fabric.Color(hex);
+    var rgb = c.getSource();
+    return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha + ')';
   }
-  canvas.renderAll();
-}
 
-function addArrow(line){
-  var dx=line.x2-line.x1,dy=line.y2-line.y1,len=Math.sqrt(dx*dx+dy*dy);if(len<1)return;
-  var hl=Math.min(len/3,15),angle=Math.atan2(dy,dx);
-  var sh=isBlackboard?new fabric.Shadow({color:'rgba(245,241,232,0.14)',blur:1,offsetX:0,offsetY:0}):null;
-  var style=arrowStyles[arrowIdx];
-  var isFilled=style==='filled'||style==='filled-double';
-  var isDouble=style==='double'||style==='filled-double';
-  var parts=[line];
-  var ax,bx,ay,by;
-  // arrowhead at end
-  ax=line.x2-hl*Math.cos(angle-Math.PI/6);ay=line.y2-hl*Math.sin(angle-Math.PI/6);
-  bx=line.x2-hl*Math.cos(angle+Math.PI/6);by=line.y2-hl*Math.sin(angle+Math.PI/6);
-  if(isFilled){
-    parts.push(new fabric.Polygon([{x:line.x2,y:line.y2},{x:ax,y:ay},{x:bx,y:by}],{fill:currentColor,stroke:null,shadow:sh}));
-  }else{
-    parts.push(new fabric.Line([line.x2,line.y2,ax,ay],{stroke:currentColor,strokeWidth:currentWidth,shadow:sh}));
-    parts.push(new fabric.Line([line.x2,line.y2,bx,by],{stroke:currentColor,strokeWidth:currentWidth,shadow:sh}));
+  function noteShadow() {
+    return new fabric.Shadow({ color: 'rgba(0,0,0,.16)', blur: 22, offsetX: 0, offsetY: 8 });
   }
-  // arrowhead at start (double)
-  if(isDouble){
-    ax=line.x1+hl*Math.cos(angle-Math.PI/6);ay=line.y1+hl*Math.sin(angle-Math.PI/6);
-    bx=line.x1+hl*Math.cos(angle+Math.PI/6);by=line.y1+hl*Math.sin(angle+Math.PI/6);
-    if(isFilled){
-      parts.push(new fabric.Polygon([{x:line.x1,y:line.y1},{x:ax,y:ay},{x:bx,y:by}],{fill:currentColor,stroke:null,shadow:sh}));
-    }else{
-      parts.push(new fabric.Line([line.x1,line.y1,ax,ay],{stroke:currentColor,strokeWidth:currentWidth,shadow:sh}));
-      parts.push(new fabric.Line([line.x1,line.y1,bx,by],{stroke:currentColor,strokeWidth:currentWidth,shadow:sh}));
+
+  // ---------- sticky note: Textbox with a rounded background ----------
+
+  var StickyNote = fabric.util.createClass(fabric.Textbox, {
+    type: 'sticky',
+    initialize: function (text, options) {
+      options = options || {};
+      this.noteRadius = options.noteRadius || 16;
+      this.noteHeight = Number(options.noteHeight) || 0;
+      this.callSuper('initialize', text, options);
+      this.set({
+        padding: options.padding || 18,
+        fontSize: options.fontSize || 16,
+        fontFamily: FONT,
+        fill: '#2b2b2e',
+        textAlign: 'left',
+        lineHeight: 1.35,
+        splitByGrapheme: true,
+        editable: true,
+        objectCaching: false,
+        backgroundColor: options.noteColor || options.backgroundColor || NOTE_COLORS[0],
+        shadow: noteShadow(),
+      });
+    },
+    // Keep an explicit card height while still letting the text grow it.
+    // Fabrics Textbox normally recomputes height from the content only.
+    initDimensions: function () {
+      this.callSuper('initDimensions');
+      var contentHeight = this.height;
+      if (!this.noteHeight || this.noteHeight < contentHeight) this.noteHeight = contentHeight;
+      this.height = Math.max(contentHeight, this.noteHeight);
+    },
+    _renderBackground: function (ctx) {
+      if (!this.backgroundColor) return;
+      // The selection border uses this.padding in *screen* space. Compensate
+      // for the object scale so the card background and the control border
+      // stay on the same edge for any (including non-uniform) resize.
+      var sx = Math.abs(this.scaleX || 1) || 1;
+      var sy = Math.abs(this.scaleY || 1) || 1;
+      var padX = this.padding / sx;
+      var padY = this.padding / sy;
+      var w = this.width + padX * 2;
+      var h = this.height + padY * 2;
+      var r = Math.min(this.noteRadius || 16, w / 2, h / 2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-w / 2 + r, -h / 2);
+      ctx.lineTo(w / 2 - r, -h / 2);
+      ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+      ctx.lineTo(w / 2, h / 2 - r);
+      ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+      ctx.lineTo(-w / 2 + r, h / 2);
+      ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+      ctx.lineTo(-w / 2, -h / 2 + r);
+      ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+      ctx.closePath();
+      ctx.fillStyle = this.backgroundColor;
+      ctx.fill();
+      ctx.restore();
+    },
+    toObject: function (propertiesToInclude) {
+      return this.callSuper('toObject', ['noteRadius', 'noteHeight'].concat(propertiesToInclude || []));
+    },
+  });
+  fabric.StickyNote = StickyNote;
+  // Fabric's JSON enlivener resolves the class as fabric[CapitalizedType] -> fabric.Sticky
+  fabric.Sticky = StickyNote;
+  fabric.StickyNote.fromObject = function (object, callback) {
+    return fabric.Object._fromObject('StickyNote', object, callback, 'text');
+  };
+
+  // Visual bounds in scene coordinates. Sticky notes paint their card outside
+  // the Textbox bounds by `padding`, so connectors and anchors must use the
+  // card edge rather than the text box.
+  function nodeSceneBounds(obj) {
+    var rect = obj.getBoundingRect(true, true);
+    if (obj.type === 'sticky') {
+      var pad = Number(obj.padding) || 0;
+      return {
+        left: rect.left - pad,
+        top: rect.top - pad,
+        width: rect.width + pad * 2,
+        height: rect.height + pad * 2,
+      };
+    }
+    return rect;
+  }
+
+  // ---------- workflow connectors ----------
+
+  function ensureFlowId(obj) {
+    if (!obj) return '';
+    if (!obj.flowId) obj.flowId = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    return obj.flowId;
+  }
+
+  var PORT_KEYS = ['top', 'right', 'bottom', 'left'];
+  var PORT_NORMALS = {
+    top: { x: 0, y: -1 },
+    right: { x: 1, y: 0 },
+    bottom: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+  };
+
+  function portPoint(rect, side) {
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    if (side === 'top') return { x: cx, y: rect.top };
+    if (side === 'bottom') return { x: cx, y: rect.top + rect.height };
+    if (side === 'left') return { x: rect.left, y: cy };
+    return { x: rect.left + rect.width, y: cy };
+  }
+
+  function rectCenter(rect) {
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  function nearestPortSide(rect, point) {
+    var best = 'right';
+    var bestDist = Infinity;
+    PORT_KEYS.forEach(function (side) {
+      var p = portPoint(rect, side);
+      var d = Math.hypot(point.x - p.x, point.y - p.y);
+      if (d < bestDist) { bestDist = d; best = side; }
+    });
+    return best;
+  }
+
+  function nodePortPoint(obj, side) {
+    return portPoint(nodeSceneBounds(obj), PORT_NORMALS[side] ? side : 'right');
+  }
+
+  function bestPortPair(source, target) {
+    var sr = nodeSceneBounds(source);
+    var tr = nodeSceneBounds(target);
+    var pair = { sourceAnchor: 'right', targetAnchor: 'left' };
+    var bestDist = Infinity;
+    PORT_KEYS.forEach(function (sa) {
+      var pa = portPoint(sr, sa);
+      PORT_KEYS.forEach(function (ta) {
+        var pb = portPoint(tr, ta);
+        var d = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+        if (d < bestDist) {
+          bestDist = d;
+          pair = { sourceAnchor: sa, targetAnchor: ta };
+        }
+      });
+    });
+    return pair;
+  }
+
+  function unitVector(dx, dy) {
+    var len = Math.hypot(dx, dy) || 1;
+    return { x: dx / len, y: dy / len };
+  }
+
+  function distanceToSegment(px, py, ax, ay, bx, by) {
+    var dx = bx - ax;
+    var dy = by - ay;
+    var lenSq = dx * dx + dy * dy;
+    var t = lenSq ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+    t = Math.max(0, Math.min(1, t));
+    var x = ax + t * dx;
+    var y = ay + t * dy;
+    return Math.hypot(px - x, py - y);
+  }
+
+  function distanceToPolyline(px, py, points) {
+    var min = Infinity;
+    for (var i = 1; i < points.length; i++) {
+      min = Math.min(min, distanceToSegment(px, py, points[i - 1].x, points[i - 1].y, points[i].x, points[i].y));
+    }
+    return min;
+  }
+
+  function distanceToCubic(px, py, a, c1, c2, b) {
+    var steps = 28;
+    var min = Infinity;
+    var prev = a;
+    for (var i = 1; i <= steps; i++) {
+      var t = i / steps;
+      var mt = 1 - t;
+      var point = {
+        x: mt * mt * mt * a.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * b.x,
+        y: mt * mt * mt * a.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * b.y,
+      };
+      min = Math.min(min, distanceToSegment(px, py, prev.x, prev.y, point.x, point.y));
+      prev = point;
+    }
+    return min;
+  }
+
+  function simplifyPolyline(points) {
+    var out = [];
+    points.forEach(function (p) {
+      var last = out[out.length - 1];
+      if (last && Math.abs(last.x - p.x) < 0.5 && Math.abs(last.y - p.y) < 0.5) return;
+      out.push({ x: p.x, y: p.y });
+    });
+    for (var i = 1; i < out.length - 1;) {
+      var p0 = out[i - 1];
+      var p1 = out[i];
+      var p2 = out[i + 1];
+      var cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+      // Keep U-turn vertices: a collinear reversal carries the direction the
+      // arrow head needs, so only drop points that continue straight ahead.
+      var dot = (p1.x - p0.x) * (p2.x - p1.x) + (p1.y - p0.y) * (p2.y - p1.y);
+      if (Math.abs(cross) < 1 && dot >= 0) out.splice(i, 1);
+      else i++;
+    }
+    return out;
+  }
+
+  function elbowGeometry(a, b, na, nb) {
+    // ProcessOn-style orthogonal route: leave each port along its normal,
+    // then join the two stubs with one or two right-angle turns.
+    var stub = 20;
+    var s = { x: a.x + na.x * stub, y: a.y + na.y * stub };
+    var t = { x: b.x + nb.x * stub, y: b.y + nb.y * stub };
+    var points = [a, s];
+    if (Math.abs(na.x) === 1 && Math.abs(nb.x) === 1) {
+      if (Math.abs(s.y - t.y) > 0.5) {
+        var mx = (s.x + t.x) / 2;
+        points.push({ x: mx, y: s.y }, { x: mx, y: t.y });
+      }
+    } else if (Math.abs(na.y) === 1 && Math.abs(nb.y) === 1) {
+      if (Math.abs(s.x - t.x) > 0.5) {
+        var my = (s.y + t.y) / 2;
+        points.push({ x: s.x, y: my }, { x: t.x, y: my });
+      }
+    } else if (Math.abs(na.x) === 1) {
+      points.push({ x: t.x, y: s.y });
+    } else {
+      points.push({ x: s.x, y: t.y });
+    }
+    points.push(t, b);
+    var simple = simplifyPolyline(points);
+    var first = simple[0];
+    var second = simple[1] || b;
+    var last = simple[simple.length - 1];
+    var prev = simple[simple.length - 2] || first;
+    return {
+      kind: 'poly',
+      points: simple,
+      startOut: unitVector(first.x - second.x, first.y - second.y),
+      endDir: unitVector(last.x - prev.x, last.y - prev.y),
+    };
+  }
+
+  function cubicGeometry(a, b, na, nb) {
+    // Flowchart curve: handles extend outward along each port normal, so the
+    // line leaves and enters perpendicular to the shape edge.
+    var len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    // Long, shallow handles read like ProcessOn's smooth connector. Keep the
+    // minimum small so short links do not bow into a loop.
+    var handle = clamp(len * 0.42, 16, 180);
+    return {
+      kind: 'cubic',
+      a: a,
+      c1: { x: a.x + na.x * handle, y: a.y + na.y * handle },
+      c2: { x: b.x + nb.x * handle, y: b.y + nb.y * handle },
+      b: b,
+      startOut: { x: -na.x, y: -na.y },
+      endDir: { x: -nb.x, y: -nb.y },
+    };
+  }
+
+  function connectorGeometry(route, a, b, sa, ta) {
+    var na = PORT_NORMALS[sa] || PORT_NORMALS.right;
+    var nb = PORT_NORMALS[ta] || PORT_NORMALS.left;
+    if (route === 'curve') return cubicGeometry(a, b, na, nb);
+    if (route === 'elbow') return elbowGeometry(a, b, na, nb);
+    var dir = unitVector(b.x - a.x, b.y - a.y);
+    return {
+      kind: 'poly',
+      points: [a, b],
+      startOut: { x: -dir.x, y: -dir.y },
+      endDir: dir,
+    };
+  }
+
+  function drawArrowHead(ctx, x, y, angle, color, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, size * 0.55);
+    ctx.lineTo(-size, -size * 0.55);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  var Connector = fabric.util.createClass(fabric.Object, {
+    type: 'connector',
+    initialize: function (options) {
+      options = options || {};
+      this.callSuper('initialize', options);
+      this.sourceId = options.sourceId || '';
+      this.targetId = options.targetId || '';
+      this.lineStyle = options.lineStyle || 'solid';
+      this.arrows = options.arrows || 'end';
+      // `curved` is the legacy flag from the first curve implementation.
+      this.route = options.route || (options.curved ? 'curve' : 'straight');
+      this.sourceAnchor = PORT_NORMALS[options.sourceAnchor] ? options.sourceAnchor : '';
+      this.targetAnchor = PORT_NORMALS[options.targetAnchor] ? options.targetAnchor : '';
+      this.connectorColor = options.connectorColor || '#1d1d1f';
+      this.connectorWidth = options.connectorWidth || 2;
+      this.sourceObj = options.sourceObj || null;
+      this.targetObj = options.targetObj || null;
+      this.set({
+        left: -0.5, top: -0.5, width: 1, height: 1,
+        originX: 'left', originY: 'top',
+        fill: 'transparent', stroke: null, strokeWidth: 1,
+        objectCaching: false, hasControls: false, hasBorders: false,
+        lockMovementX: true, lockMovementY: true, hoverCursor: 'pointer',
+      });
+    },
+    bindRefs: function (source, target) {
+      this.sourceObj = source || null;
+      this.targetObj = target || null;
+      if (source) this.sourceId = ensureFlowId(source);
+      if (target) this.targetId = ensureFlowId(target);
+    },
+    endpoints: function () {
+      var s = this.sourceObj;
+      var t = this.targetObj;
+      if (!s || !t || !s.canvas || !t.canvas) return null;
+      // Scene coordinates: _render already runs inside the viewport transform.
+      var sr = nodeSceneBounds(s);
+      var tr = nodeSceneBounds(t);
+      // A port is pinned to one edge. It follows the node and never slides
+      // around the border when the other node moves.
+      if (!PORT_NORMALS[this.sourceAnchor]) {
+        this.sourceAnchor = nearestPortSide(sr, rectCenter(tr));
+      }
+      if (!PORT_NORMALS[this.targetAnchor]) {
+        this.targetAnchor = nearestPortSide(tr, rectCenter(sr));
+      }
+      var a = portPoint(sr, this.sourceAnchor);
+      var b = portPoint(tr, this.targetAnchor);
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 1) return null;
+      return { a: a, b: b };
+    },
+    geometry: function () {
+      var pts = this.endpoints();
+      if (!pts) return null;
+      return connectorGeometry(this.route || 'straight', pts.a, pts.b, this.sourceAnchor, this.targetAnchor);
+    },
+    trace: function (ctx, geom, startTrim, endTrim) {
+      if (geom.kind === 'cubic') {
+        var start = { x: geom.a.x - geom.startOut.x * startTrim, y: geom.a.y - geom.startOut.y * startTrim };
+        var end = { x: geom.b.x - geom.endDir.x * endTrim, y: geom.b.y - geom.endDir.y * endTrim };
+        ctx.moveTo(start.x, start.y);
+        ctx.bezierCurveTo(geom.c1.x, geom.c1.y, geom.c2.x, geom.c2.y, end.x, end.y);
+        return;
+      }
+      var points = geom.points.map(function (p) { return { x: p.x, y: p.y }; });
+      if (startTrim > 0.5 && points.length > 1) {
+        var first = points[0];
+        var second = points[1];
+        var firstLen = Math.hypot(second.x - first.x, second.y - first.y);
+        var trimStart = Math.min(startTrim, firstLen * 0.45);
+        points[0] = { x: first.x - geom.startOut.x * trimStart, y: first.y - geom.startOut.y * trimStart };
+      }
+      if (endTrim > 0.5 && points.length > 1) {
+        var last = points[points.length - 1];
+        var prev = points[points.length - 2];
+        var lastLen = Math.hypot(last.x - prev.x, last.y - prev.y);
+        var trimEnd = Math.min(endTrim, lastLen * 0.45);
+        points[points.length - 1] = { x: last.x - geom.endDir.x * trimEnd, y: last.y - geom.endDir.y * trimEnd };
+      }
+      ctx.moveTo(points[0].x, points[0].y);
+      var radius = 10;
+      for (var i = 1; i < points.length - 1; i++) {
+        var p0 = points[i - 1];
+        var p1 = points[i];
+        var p2 = points[i + 1];
+        var len1 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        var len2 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        var r = Math.min(radius, len1 / 2, len2 / 2);
+        if (r < 0.5) { ctx.lineTo(p1.x, p1.y); continue; }
+        var v1 = unitVector(p0.x - p1.x, p0.y - p1.y);
+        var v2 = unitVector(p2.x - p1.x, p2.y - p1.y);
+        ctx.lineTo(p1.x + v1.x * r, p1.y + v1.y * r);
+        ctx.quadraticCurveTo(p1.x, p1.y, p1.x + v2.x * r, p1.y + v2.y * r);
+      }
+      var tail = points[points.length - 1];
+      ctx.lineTo(tail.x, tail.y);
+    },
+    isOnScreen: function () { return true; },
+    containsPoint: function (pointer) {
+      var geom = this.geometry();
+      if (!geom) return false;
+      // Fabric passes target-search pointers in screen space, while geometry
+      // is built in scene coordinates.
+      var vpt = this.canvas ? this.canvas.viewportTransform : [1, 0, 0, 1, 0, 0];
+      var tolerance = Math.max(8, (this.connectorWidth + 5) * (this.canvas ? this.canvas.getZoom() : 1));
+      function screen(p) { return fabric.util.transformPoint(p, vpt); }
+      if (geom.kind === 'cubic') {
+        return distanceToCubic(pointer.x, pointer.y, screen(geom.a), screen(geom.c1), screen(geom.c2), screen(geom.b)) <= tolerance;
+      }
+      return distanceToPolyline(pointer.x, pointer.y, geom.points.map(screen)) <= tolerance;
+    },
+    _render: function (ctx) {
+      var geom = this.geometry();
+      if (!geom) return;
+      var color = this.connectorColor || '#1d1d1f';
+      var width = Math.max(1, this.connectorWidth || 2);
+      var size = Math.max(8, Math.min(18, 6 + width * 2.2));
+      var trim = this.arrows === 'none' ? 0 : size * 0.82;
+      var startTrim = this.arrows === 'both' ? trim : 0;
+      var startPoint = geom.kind === 'cubic' ? geom.a : geom.points[0];
+      var endPoint = geom.kind === 'cubic' ? geom.b : geom.points[geom.points.length - 1];
+      var endAngle = Math.atan2(geom.endDir.y, geom.endDir.x);
+      var startAngle = Math.atan2(geom.startOut.y, geom.startOut.x);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (this.canvas && this.canvas.getActiveObject() === this) {
+        ctx.beginPath();
+        this.trace(ctx, geom, 0, 0);
+        ctx.strokeStyle = tint(color, 0.22);
+        ctx.lineWidth = width + 8;
+        ctx.setLineDash([]);
+        ctx.stroke();
+      }
+      if (this.lineStyle === 'dashed') ctx.setLineDash([10, 7]);
+      else if (this.lineStyle === 'dotted') ctx.setLineDash([1, 7]);
+      else ctx.setLineDash([]);
+      ctx.beginPath();
+      this.trace(ctx, geom, startTrim, trim);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (this.arrows === 'end' || this.arrows === 'both') {
+        drawArrowHead(ctx, endPoint.x, endPoint.y, endAngle, color, size);
+      }
+      if (this.arrows === 'both') {
+        drawArrowHead(ctx, startPoint.x, startPoint.y, startAngle, color, size);
+      }
+      ctx.restore();
+    },
+  });
+  fabric.Connector = Connector;
+  fabric.Connector.fromObject = function (object, callback) {
+    return fabric.Object._fromObject('Connector', object, callback);
+  };
+
+  // Any object that has been connected needs a stable id in the saved JSON.
+  (function () {
+    var baseToObject = fabric.Object.prototype.toObject;
+    fabric.Object.prototype.toObject = function (propertiesToInclude) {
+      var props = propertiesToInclude ? propertiesToInclude.slice() : [];
+      if (this.flowId) props.push('flowId');
+      if (this.type === 'connector') {
+        props.push('sourceId', 'targetId', 'lineStyle', 'arrows', 'route', 'sourceAnchor', 'targetAnchor', 'connectorColor', 'connectorWidth');
+      }
+      return baseToObject.call(this, props);
+    };
+  })();
+
+  // ---------- init ----------
+
+  function init() {
+    wrap = $('canvasWrap');
+    var w = wrap.clientWidth || 1220;
+    var h = wrap.clientHeight || 800;
+    try {
+      canvas = new fabric.Canvas('c', {
+        width: w,
+        height: h,
+        backgroundColor: '',
+        selection: true,
+        preserveObjectStacking: true,
+        selectionColor: 'rgba(10,132,255,.10)',
+        selectionBorderColor: 'rgba(10,132,255,.5)',
+        selectionLineWidth: 1,
+      });
+      fabric.Object.prototype.set({
+        transparentCorners: false,
+        cornerColor: '#ffffff',
+        cornerStrokeColor: '#0a84ff',
+        borderColor: 'rgba(10,132,255,.9)',
+        borderScaleFactor: 1.2,
+        cornerSize: 8,
+        cornerStyle: 'rect',
+        padding: 3,
+      });
+    } catch (e) {
+      document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#fca5a5">Canvas 初始化失败: ' + e.message + '</div>';
+      return;
+    }
+
+    canvas.freeDrawingBrush.color = state.color;
+    canvas.freeDrawingBrush.width = state.width;
+    canvas.freeDrawingBrush.strokeLineCap = 'round';
+    canvas.freeDrawingBrush.strokeLineJoin = 'round';
+    canvas.freeDrawingBrush.decimate = 2;
+
+    bindCanvas();
+    bindUI();
+    bindNodeAnchors();
+    bindImageDrop();
+    renderShapeGrid();
+    renderPalette();
+    renderConnectorUI();
+    buildZoom();
+    applyTheme(state.theme, false);
+    setTool('select');
+    resizeCanvas();
+    autoLoad();
+  }
+
+  function resizeCanvas() {
+    var w = wrap.clientWidth;
+    var h = wrap.clientHeight;
+    if (!w || !h) return;
+    canvas.setDimensions({ width: w, height: h });
+    canvas.requestRenderAll();
+  }
+
+  // ---------- tool state ----------
+
+  function setTool(tool) {
+    state.tool = tool;
+    if (tool !== 'connect') clearConnectState();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-tool') === tool);
+    });
+    closePopovers();
+    applyToolState();
+  }
+
+  function applyToolState() {
+    var tool = state.tool;
+    canvas.isDrawingMode = tool === 'pen';
+    canvas.selection = tool === 'select';
+    canvas.skipTargetFind = !(tool === 'select' || tool === 'connect');
+    canvas.getObjects().forEach(function (obj) {
+      var eraserMark = obj.globalCompositeOperation === 'destination-out';
+      obj.selectable = tool === 'select' && !eraserMark;
+      obj.evented = (tool === 'select' || tool === 'connect') && !eraserMark;
+    });
+    if (tool !== 'select') canvas.discardActiveObject();
+    canvas.defaultCursor = tool === 'pen' ? 'crosshair'
+      : tool === 'eraser' ? 'cell'
+      : tool === 'connect' ? 'crosshair'
+      : tool === 'sticky' ? 'copy'
+      : tool === 'text' ? 'text'
+      : 'default';
+    canvas.hoverCursor = tool === 'select' ? 'move' : canvas.defaultCursor;
+    updateBrush();
+    canvas.requestRenderAll();
+  }
+
+  function updateBrush() {
+    if (!canvas) return;
+    var brush = canvas.freeDrawingBrush;
+    brush.color = state.color;
+    brush.width = state.width;
+    brush.shadow = state.theme === 'chalk'
+      ? new fabric.Shadow({ color: 'rgba(246,244,234,.18)', blur: 1 })
+      : null;
+  }
+
+  function isTyping() {
+    var active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA)$/.test(active.tagName)) return true;
+    var obj = canvas && canvas.getActiveObject();
+    return !!(obj && obj.isEditing);
+  }
+
+  // ---------- drawing events ----------
+
+  function bindCanvas() {
+    canvas.on('mouse:down', function (opt) {
+      var e = opt.e;
+      var focused = document.activeElement;
+      if (focused && focused.tagName === 'INPUT' && focused.type === 'range') focused.blur();
+      if (spaceDown || e.button === 1) {
+        e.preventDefault();
+        beginPan(e);
+        return;
+      }
+      if (state.tool === 'connect') {
+        handleConnectClick(opt);
+        return;
+      }
+      if (state.tool === 'sticky') {
+        placeSticky(opt);
+        return;
+      }
+      if (state.tool === 'text') {
+        placeText(opt);
+        return;
+      }
+      if (state.tool === 'eraser') {
+        beginErase(opt);
+        return;
+      }
+      if (state.tool === 'shape') beginShape(opt);
+    });
+
+    canvas.on('mouse:move', function (opt) {
+      if (panning) {
+        var e = opt.e;
+        var dx = e.clientX - lastPan.x;
+        var dy = e.clientY - lastPan.y;
+        lastPan = { x: e.clientX, y: e.clientY };
+        canvas.relativePan(new fabric.Point(dx, dy));
+        return;
+      }
+      if (state.tool === 'connect' && connectSource) {
+        connectPointer = canvas.getPointer(opt.e);
+        canvas.requestRenderAll();
+        return;
+      }
+      if (state.tool === 'select' && !canvas.getActiveObject() && !anchorDrag) {
+        // Connectors sit above the shape, so treat a connector under the
+        // pointer as "empty" for anchor purposes: hovering the last few
+        // pixels of an incoming line must still reveal the node's ports.
+        if (!opt.target || opt.target.type === 'connector') {
+          var hoverPoint = canvas.getPointer(opt.e);
+          var nearNode = nodeAtScenePointPadded(hoverPoint, 16 / canvas.getZoom());
+          if (nearNode) {
+            clearTimeout(anchorHideTimer);
+            if (nearNode !== hoverNode) {
+              hoverNode = nearNode;
+              updateNodeAnchors();
+            }
+          } else if (hoverNode) {
+            scheduleAnchorHide();
+          }
+        }
+      }
+      if (eraserStroke) {
+        moveErase(opt);
+        return;
+      }
+      if (drawObj && drawStart) updateShape(opt);
+    });
+
+    canvas.on('mouse:up', function (opt) {
+      if (panning) {
+        panning = false;
+        applyToolState();
+        schedulePersist();
+        return;
+      }
+      if (state.tool === 'connect') {
+        var dropped = opt.target || (canvas.findTarget && canvas.findTarget(opt.e));
+        if (connectSource && dropped && dropped !== connectSource && dropped.type !== 'connector') {
+          var dropPoint = canvas.getPointer(opt.e);
+          var made = createConnector(connectSource, dropped, connectAnchor, nearestPortSide(nodeSceneBounds(dropped), dropPoint));
+          // ProcessOn logic: one connection, then back to select.
+          setTool('select');
+          if (made) canvas.setActiveObject(made);
+          canvas.requestRenderAll();
+          toast('已连线');
+        }
+        return;
+      }
+      if (eraserStroke) {
+        finishErase();
+        return;
+      }
+      if (drawObj) finishShape();
+    });
+
+    canvas.on('path:created', function () {
+      if (!loading) saveState();
+      document.body.classList.add('has-content');
+    });
+
+    canvas.on('object:modified', function (opt) {
+      var target = opt.target;
+      transformingNode = false;
+      if (target && target.type === 'sticky') bakeStickyScale(target);
+      if (!loading) saveState();
+      updateRecoverChip();
+      updateNodeAnchors();
+    });
+
+    canvas.on('object:scaling', function () {
+      transformingNode = true;
+      updateNodeAnchors();
+    });
+
+    canvas.on('object:rotating', function () {
+      transformingNode = true;
+      updateNodeAnchors();
+    });
+
+    canvas.on('text:editing:exited', function () {
+      if (!loading) saveState();
+    });
+
+    canvas.on('mouse:dblclick', function (opt) {
+      var target = opt.target;
+      if (target && target.type === 'connector') {
+        openConnectorStyle(target);
+        return;
+      }
+      if (target && (target.type === 'sticky' || target.type === 'textbox')) {
+        canvas.setActiveObject(target);
+        target.enterEditing();
+        target.selectAll();
+        return;
+      }
+      if (!target && state.tool === 'select' && !spaceDown) {
+        // Freeform-style: double-click empty canvas starts a text field.
+        placeText(opt);
+      }
+    });
+
+    canvas.on('mouse:over', function (opt) {
+      if (state.tool !== 'select' || panning || spaceDown || canvas.getActiveObject()) return;
+      var target = opt.target;
+      if (!target || target.type === 'connector' || target.type === 'activeSelection') return;
+      if (target.visible === false || target.globalCompositeOperation === 'destination-out') return;
+      clearTimeout(anchorHideTimer);
+      hoverNode = target;
+      updateNodeAnchors();
+    });
+
+    canvas.on('mouse:out', function (opt) {
+      if (hoverNode && opt.target === hoverNode) scheduleAnchorHide();
+    });
+
+    canvas.on('selection:created', clearHoverAnchor);
+    canvas.on('selection:updated', clearHoverAnchor);
+
+    canvas.on('mouse:wheel', function (opt) {
+      var e = opt.e;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.ctrlKey || e.metaKey) {
+        var zoom = clamp(canvas.getZoom() * Math.pow(0.999, e.deltaY), 0.2, 4);
+        // offsetX is unreliable under Windows display scaling; derive from client coords.
+        var bounds = canvas.upperCanvasEl.getBoundingClientRect();
+        canvas.zoomToPoint(new fabric.Point(e.clientX - bounds.left, e.clientY - bounds.top), zoom);
+        updateZoomLabel();
+      } else {
+        canvas.relativePan(new fabric.Point(-e.deltaX, -e.deltaY));
+      }
+      scheduleViewSave();
+    });
+
+    if (canvas.upperCanvasEl) {
+      canvas.upperCanvasEl.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+      canvas.upperCanvasEl.addEventListener('mousedown', function (e) {
+        if (e.button === 1) e.preventDefault();
+      });
+      canvas.upperCanvasEl.addEventListener('mouseleave', function () {
+        if (!anchorDrag) scheduleAnchorHide();
+      });
+    }
+
+    // Capture-phase pan so holding Space / middle-drag always wins over the
+    // brush, object drags and text editing.
+    document.addEventListener('mousedown', capturePanDown, true);
+    document.addEventListener('mousemove', capturePanMove, true);
+    document.addEventListener('mouseup', capturePanUp, true);
+
+    canvas.on('after:render', function () {
+      drawConnectHighlight();
+      updateNodeAnchors();
+    });
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', function () {
+      spaceDown = false;
+      if (!panning) applyToolState();
+    });
+    window.addEventListener('resize', resizeCanvas);
+    if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(wrap);
+  }
+
+  function beginPan(e) {
+    panning = true;
+    lastPan = { x: e.clientX, y: e.clientY };
+    canvas.isDrawingMode = false;
+    canvas.selection = false;
+    canvas.skipTargetFind = true;
+    canvas.discardActiveObject();
+    canvas.defaultCursor = 'grabbing';
+    canvas.requestRenderAll();
+  }
+
+  function isCanvasTarget(e) {
+    return !!(canvas && (e.target === canvas.upperCanvasEl || e.target === canvas.lowerCanvasEl));
+  }
+
+  function capturePanDown(e) {
+    if (!canvas) return;
+    var wantPan = (spaceDown && e.button === 0) || e.button === 1;
+    if (!wantPan || !isCanvasTarget(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    beginPan(e);
+  }
+
+  function capturePanMove(e) {
+    if (!panning) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var dx = e.clientX - lastPan.x;
+    var dy = e.clientY - lastPan.y;
+    lastPan = { x: e.clientX, y: e.clientY };
+    canvas.relativePan(new fabric.Point(dx, dy));
+  }
+
+  function capturePanUp(e) {
+    if (!panning) return;
+    e.preventDefault();
+    e.stopPropagation();
+    panning = false;
+    applyToolState();
+    schedulePersist();
+    updateRecoverChip();
+  }
+
+  // ---------- true pixel eraser ----------
+
+  function eraserWidth() {
+    return Math.max(4, state.width * 2.2);
+  }
+
+  function eraserProps() {
+    return {
+      stroke: 'rgba(0,0,0,1)',
+      strokeWidth: eraserWidth(),
+      fill: 'transparent',
+      strokeLineCap: 'round',
+      strokeLineJoin: 'round',
+      strokeUniform: true,
+      selectable: false,
+      evented: false,
+      objectCaching: false,
+      globalCompositeOperation: 'destination-out',
+      shadow: null,
+      hoverCursor: 'default',
+    };
+  }
+
+  function renderEraser() {
+    if (!eraserStroke) return;
+    var points = eraserPoints.slice();
+    if (points.length === 1) points.push({ x: points[0].x + 0.01, y: points[0].y });
+    eraserStroke.set({ points: points, dirty: true });
+    canvas.requestRenderAll();
+  }
+
+  function beginErase(opt) {
+    var p = canvas.getPointer(opt.e);
+    eraserPoints = [{ x: p.x, y: p.y }];
+    eraserLast = { x: p.x, y: p.y };
+    eraserStroke = new fabric.Polyline(eraserPoints, eraserProps());
+    eraserStroke.set({ left: p.x, top: p.y, originX: 'left', originY: 'top' });
+    canvas.add(eraserStroke);
+    renderEraser();
+  }
+
+  function moveErase(opt) {
+    if (!eraserStroke) return;
+    var p = canvas.getPointer(opt.e);
+    var minStep = Math.max(0.8, 1.2 / canvas.getZoom());
+    if (eraserLast && Math.hypot(p.x - eraserLast.x, p.y - eraserLast.y) < minStep) return;
+    eraserPoints.push({ x: p.x, y: p.y });
+    eraserLast = { x: p.x, y: p.y };
+    renderEraser();
+  }
+
+  function finishErase() {
+    if (!eraserStroke) return;
+    eraserStroke.set({ dirty: true });
+    eraserStroke = null;
+    eraserPoints = [];
+    eraserLast = null;
+    canvas.requestRenderAll();
+    saveState();
+  }
+
+  // ---------- workflow connectors ----------
+
+  function drawConnectHighlight() {
+    if (!canvas) return;
+    var showBox = connectHighlight && connectHighlight.canvas && state.tool === 'connect';
+    var showPreview = connectSource && connectPointer;
+    if (!showBox && !showPreview) return;
+    var ctx = canvas.contextContainer;
+    var zoom = canvas.getZoom();
+    ctx.save();
+    ctx.transform.apply(ctx, canvas.viewportTransform);
+    if (showBox) {
+      var boxRect = nodeSceneBounds(connectHighlight);
+      ctx.strokeStyle = '#0a84ff';
+      ctx.lineWidth = 2 / zoom;
+      ctx.setLineDash([6 / zoom, 4 / zoom]);
+      var pad = 7 / zoom;
+      ctx.strokeRect(boxRect.left - pad, boxRect.top - pad, boxRect.width + pad * 2, boxRect.height + pad * 2);
+    }
+    if (showPreview) {
+      var rect = nodeSceneBounds(connectSource);
+      var from = connectAnchor
+        ? portPoint(rect, connectAnchor)
+        : portPoint(rect, nearestPortSide(rect, connectPointer));
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(connectPointer.x, connectPointer.y);
+      ctx.lineWidth = 2 / zoom;
+      ctx.setLineDash([6 / zoom, 5 / zoom]);
+      ctx.strokeStyle = '#0a84ff';
+      ctx.stroke();
+      var angle = Math.atan2(connectPointer.y - from.y, connectPointer.x - from.x);
+      drawArrowHead(ctx, connectPointer.x, connectPointer.y, angle, '#0a84ff', 11 / zoom);
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function clearConnectState() {
+    connectSource = null;
+    connectHighlight = null;
+    connectPointer = null;
+    connectAnchor = '';
+    var pop = $('connectPop');
+    if (pop && state.tool !== 'connect') pop.classList.remove('open');
+    if (canvas) canvas.requestRenderAll();
+  }
+
+  function handleConnectClick(opt) {
+    var target = opt.target;
+    if (!target) {
+      clearConnectState();
+      toast('点击一个对象开始连线');
+      return;
+    }
+    if (target.type === 'connector') {
+      openConnectorStyle(target);
+      return;
+    }
+    if (target.type === 'activeSelection') return;
+    var point = canvas.getPointer(opt.e);
+    if (!connectSource) {
+      connectSource = target;
+      connectHighlight = target;
+      connectPointer = null;
+      connectAnchor = nearestPortSide(nodeSceneBounds(target), point);
+      canvas.requestRenderAll();
+      toast('拖动或点击另一个对象完成连线');
+      return;
+    }
+    if (target === connectSource) {
+      connectPointer = null;
+      return;
+    }
+    var made = createConnector(connectSource, target, connectAnchor, nearestPortSide(nodeSceneBounds(target), point));
+    clearConnectState();
+    setTool('select');
+    if (made) canvas.setActiveObject(made);
+    canvas.requestRenderAll();
+    saveState();
+    toast('已连线');
+  }
+
+  function createConnector(source, target, sourceAnchor, targetAnchor) {
+    if (!source || !target || source === target) return null;
+    ensureFlowId(source);
+    ensureFlowId(target);
+    var pair = bestPortPair(source, target);
+    if (!PORT_NORMALS[sourceAnchor]) sourceAnchor = pair.sourceAnchor;
+    if (!PORT_NORMALS[targetAnchor]) targetAnchor = pair.targetAnchor;
+    var connector = new fabric.Connector({
+      sourceId: source.flowId,
+      targetId: target.flowId,
+      sourceAnchor: sourceAnchor,
+      targetAnchor: targetAnchor,
+      lineStyle: state.lineStyle || 'solid',
+      arrows: state.arrows || 'end',
+      route: state.route || 'straight',
+      connectorColor: state.color || THEMES[state.theme].ink,
+      connectorWidth: clamp(state.width * 0.75, 1.5, 6),
+    });
+    connector.bindRefs(source, target);
+    canvas.add(connector);
+    // Keep arrowheads above the nodes so they are never clipped by sticky shadows.
+    canvas.bringToFront(connector);
+    canvas.requestRenderAll();
+    saveState();
+    return connector;
+  }
+
+  function bindConnectors() {
+    if (!canvas) return;
+    var byId = {};
+    var objects = canvas.getObjects().slice();
+    objects.forEach(function (obj) {
+      if (obj.type !== 'connector' && obj.flowId) byId[obj.flowId] = obj;
+    });
+    objects.forEach(function (obj) {
+      if (obj.type !== 'connector') return;
+      var source = byId[obj.sourceId];
+      var target = byId[obj.targetId];
+      if (!source || !target) {
+        canvas.remove(obj);
+        return;
+      }
+      obj.bindRefs(source, target);
+    });
+    canvas.requestRenderAll();
+  }
+
+  function openConnectorStyle(connector) {
+    if (!connector || connector.type !== 'connector') return;
+    state.lineStyle = connector.lineStyle || 'solid';
+    state.arrows = connector.arrows || 'end';
+    state.route = connector.route || (connector.curved ? 'curve' : 'straight');
+    canvas.setActiveObject(connector);
+    canvas.requestRenderAll();
+    renderConnectorUI();
+    $('connectPop').classList.add('open');
+  }
+
+  function applyConnectorStyle(patch) {
+    Object.assign(state, patch);
+    var active = canvas && canvas.getActiveObjects ? canvas.getActiveObjects() : [];
+    var changed = false;
+    active.forEach(function (obj) {
+      if (obj.type === 'connector') {
+        obj.set(patch);
+        obj.set('dirty', true);
+        changed = true;
+      }
+    });
+    renderConnectorUI();
+    if (changed) {
+      canvas.requestRenderAll();
+      saveState();
+    } else {
+      schedulePersist();
     }
   }
-  var g=new fabric.Group(parts);
-  canvas.remove(line);canvas.add(g);
-}
 
-function saveState(){undoStack.push(JSON.stringify(canvas.toJSON()));if(undoStack.length>MAX_UNDO)undoStack.shift();redoStack=[];autoSave()}
-function undo(){if(undoStack.length<2)return;redoStack.push(undoStack.pop());canvas.loadFromJSON(JSON.parse(undoStack[undoStack.length-1]),function(){applyBoardMode(false);canvas.renderAll()})}
-function redo(){if(!redoStack.length)return;var s=redoStack.pop();undoStack.push(s);canvas.loadFromJSON(JSON.parse(s),function(){applyBoardMode(false);canvas.renderAll()})}
-
-function onKey(e){
-  if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo()}
-  if(e.ctrlKey&&e.key==='y'){e.preventDefault();redo()}
-  if(e.key==='Delete'||(e.key==='Backspace'&&!e.target.closest('input'))){var a=canvas.getActiveObject();if(a){canvas.remove(a);saveState();canvas.renderAll()}}
-  if(!e.ctrlKey&&!e.metaKey){var k=e.key.toLowerCase();
-    if(k==='p')setTool('pen');else if(k==='e')setTool('eraser');else if(k==='r')setTool('rect');else if(k==='c')setTool('circle');
-    else if(k==='t')setTool('triangle');else if(k==='a')setTool('arrow');else if(k==='l')setTool('line');else if(k==='d')setTool('dashline');
+  function renderConnectorUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-line-style]'), function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-line-style') === state.lineStyle);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-arrows]'), function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-arrows') === state.arrows);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-conn-route]'), function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-conn-route') === (state.route || 'straight'));
+    });
   }
-}
 
-function applyBoardMode(shouldSave){
-  var wrap=document.getElementById('canvasWrap');
-  var switchEl=document.getElementById('boardSwitch');
-  var switchLabel=document.getElementById('switchLabel');
-  wrap.classList.toggle('mode-blackboard',isBlackboard);
-  wrap.classList.toggle('mode-whiteboard',!isBlackboard);
-  if(switchEl)switchEl.setAttribute('data-mode',isBlackboard?'blackboard':'whiteboard');
-  if(switchLabel)switchLabel.textContent=isBlackboard?'黑板':'白板';
-  canvas.backgroundColor=isBlackboard?BLACKBOARD_BG:WHITEBOARD_BG;
-  updateModeLabel();
-  updateBrush();
-  canvas.renderAll();
-  if(shouldSave!==false)autoSave();
-}
+  function bakeStickyScale(obj) {
+    if (!obj || obj.type !== 'sticky') return;
+    var sx = Math.abs(obj.scaleX || 1);
+    var sy = Math.abs(obj.scaleY || 1);
+    if (Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001) {
+      obj.set('padding', 18);
+      obj.setCoords();
+      return;
+    }
+    // Free 2D resize: width reflows the text, height becomes a minimum card
+    // height. Both axes bake back to scale 1 so the next resize starts clean.
+    var width = Math.max(96, obj.width * sx);
+    var noteHeight = Math.max(44, obj.height * sy);
+    obj.set({ width: width, noteHeight: noteHeight, scaleX: 1, scaleY: 1, padding: 18 });
+    if (obj.initDimensions) obj.initDimensions();
+    obj.setCoords();
+  }
 
-function toggleBoard(){isBlackboard=!isBlackboard;currentColor=isBlackboard?'#ffffff':'#000000';buildPalette();applyBoardMode(true)}
-function updateModeLabel(){document.getElementById('modeLabel').textContent=isBlackboard?'黑板模式':'白板模式'}
-function clearCanvas(){if(!confirm('确定清除画布全部内容？'))return;canvas.clear();undoStack=[];redoStack=[];applyBoardMode(false);saveState()}
+  // ---------- shapes ----------
 
-function autoSave(){
-  try{window.vibekit.storage.set('wb-data',{json:canvas.toJSON(),bb:isBlackboard,color:currentColor,width:currentWidth}).catch(function(){})}catch(e){}
-}
+  function shapeProps() {
+    return {
+      left: drawStart ? drawStart.x : 0,
+      top: drawStart ? drawStart.y : 0,
+      stroke: state.color,
+      strokeWidth: state.width,
+      fill: 'transparent',
+      strokeLineCap: 'round',
+      strokeLineJoin: 'round',
+      shadow: state.theme === 'chalk'
+        ? new fabric.Shadow({ color: 'rgba(246,244,234,.16)', blur: 1 })
+        : null,
+    };
+  }
 
-function autoLoad(){
-  try{window.vibekit.storage.get('wb-data').then(function(d){
-    if(!d||!d.json){saveState();return}
-    isBlackboard=d.bb!==false;
-    currentColor=d.color||(isBlackboard?'#ffffff':'#000000');
-    currentWidth=d.width||3;
-    document.getElementById('widthSlider').value=currentWidth;
-    document.getElementById('widthLabel').textContent=currentWidth;
-    buildPalette();
-    canvas.loadFromJSON(d.json,function(){applyBoardMode(false);canvas.renderAll();saveState()});
-  }).catch(function(){saveState()})}catch(e){saveState()}
-}
+  function beginShape(opt) {
+    var p = canvas.getPointer(opt.e);
+    drawStart = { x: p.x, y: p.y };
+    var props = shapeProps();
+    switch (state.shape) {
+      case 'rect':
+        drawObj = new fabric.Rect(Object.assign({}, props, { width: 0, height: 0, rx: 10, ry: 10, fill: tint(state.color, 0.12) }));
+        break;
+      case 'circle':
+        drawObj = new fabric.Ellipse(Object.assign({}, props, { rx: 0, ry: 0, fill: tint(state.color, 0.12) }));
+        break;
+      case 'triangle':
+        drawObj = new fabric.Triangle(Object.assign({}, props, { width: 0, height: 0, fill: tint(state.color, 0.12) }));
+        break;
+      case 'line':
+        drawObj = new fabric.Line([p.x, p.y, p.x, p.y], props);
+        break;
+      case 'arrow':
+        drawObj = new fabric.Line([p.x, p.y, p.x, p.y], props);
+        break;
+      case 'dash':
+        drawObj = new fabric.Line([p.x, p.y, p.x, p.y], Object.assign({}, props, { strokeDashArray: [10, 7] }));
+        break;
+    }
+    if (drawObj) {
+      canvas.add(drawObj);
+      canvas.requestRenderAll();
+    }
+  }
 
-function saveToFile(){
-  var d=JSON.stringify({json:canvas.toJSON(),bb:isBlackboard,color:currentColor,width:currentWidth});
-  var b=new Blob([d],{type:'application/json'});var a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download='vibekit-wb-'+Date.now()+'.json';a.click();
-}
+  function updateShape(opt) {
+    var p = canvas.getPointer(opt.e);
+    var w = p.x - drawStart.x;
+    var h = p.y - drawStart.y;
+    if (opt.e.shiftKey) {
+      var s = Math.max(Math.abs(w), Math.abs(h));
+      w = (w < 0 ? -1 : 1) * s;
+      h = (h < 0 ? -1 : 1) * s;
+    }
+    switch (state.shape) {
+      case 'rect':
+      case 'triangle':
+        drawObj.set({
+          width: Math.abs(w),
+          height: Math.abs(h),
+          left: w < 0 ? p.x : drawStart.x,
+          top: h < 0 ? p.y : drawStart.y,
+        });
+        break;
+      case 'circle':
+        var rx = Math.abs(w) / 2;
+        var ry = Math.abs(h) / 2;
+        drawObj.set({
+          rx: rx,
+          ry: ry,
+          left: drawStart.x - rx,
+          top: drawStart.y - ry,
+        });
+        break;
+      case 'line':
+      case 'arrow':
+      case 'dash':
+        drawObj.set({ x2: p.x, y2: p.y });
+        break;
+    }
+    drawObj.setCoords();
+    canvas.requestRenderAll();
+  }
 
-function loadFromFile(){
-  var inp=document.createElement('input');inp.type='file';inp.accept='.json';
-  inp.onchange=function(){var f=inp.files[0];if(!f)return;var r=new FileReader();
-    r.onload=function(e){try{var d=JSON.parse(e.target.result);isBlackboard=d.bb!==false;currentColor=d.color||(isBlackboard?'#ffffff':'#000000');currentWidth=d.width||3;
-    document.getElementById('widthSlider').value=currentWidth;document.getElementById('widthLabel').textContent=currentWidth;buildPalette();
-    canvas.loadFromJSON(d.json,function(){applyBoardMode(false);canvas.renderAll();saveState()})}catch(err){alert('格式错误')}};r.readAsText(f)};inp.click();
-}
+  function finishShape() {
+    var obj = drawObj;
+    drawObj = null;
+    drawStart = null;
+    if (!obj) return;
+    var box = obj.getBoundingRect ? obj.getBoundingRect(true, true) : null;
+    if (state.shape === 'arrow') {
+      if (box && box.width < 3 && box.height < 3) {
+        canvas.remove(obj);
+        canvas.requestRenderAll();
+        return;
+      }
+      obj = makeArrow(obj);
+    } else if (box && box.width < 2 && box.height < 2) {
+      canvas.remove(obj);
+      canvas.requestRenderAll();
+      return;
+    }
+    setTool('select');
+    if (obj) {
+      obj.set({ selectable: true, evented: true });
+      canvas.setActiveObject(obj);
+    }
+    canvas.requestRenderAll();
+    saveState();
+    document.body.classList.add('has-content');
+  }
 
-init();
+  function makeArrow(line) {
+    var dx = line.x2 - line.x1;
+    var dy = line.y2 - line.y1;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    var headLength = Math.min(len / 3, 18);
+    var angle = Math.atan2(dy, dx);
+    var ax = line.x2 - headLength * Math.cos(angle - Math.PI / 6);
+    var ay = line.y2 - headLength * Math.sin(angle - Math.PI / 6);
+    var bx = line.x2 - headLength * Math.cos(angle + Math.PI / 6);
+    var by = line.y2 - headLength * Math.sin(angle + Math.PI / 6);
+    var head = new fabric.Polygon(
+      [{ x: line.x2, y: line.y2 }, { x: ax, y: ay }, { x: bx, y: by }],
+      { fill: state.color, stroke: null }
+    );
+    var group = new fabric.Group([line, head]);
+    canvas.remove(line);
+    canvas.add(group);
+    return group;
+  }
+
+  // ---------- sticky / text ----------
+
+  function placeSticky(opt) {
+    var p = canvas.getPointer(opt.e);
+    var note = new fabric.StickyNote('新便签', {
+      left: p.x - 100,
+      top: p.y - 60,
+      width: 200,
+      noteColor: state.noteColor,
+    });
+    canvas.add(note);
+    setTool('select');
+    canvas.setActiveObject(note);
+    note.enterEditing();
+    note.selectAll();
+    canvas.requestRenderAll();
+    saveState();
+    document.body.classList.add('has-content');
+  }
+
+  function placeText(opt) {
+    var p = canvas.getPointer(opt.e);
+    var text = new fabric.Textbox('输入文字', {
+      left: p.x - 120,
+      top: p.y - 20,
+      width: 240,
+      fontSize: 24,
+      fontFamily: FONT,
+      fontWeight: 500,
+      fill: state.color,
+      lineHeight: 1.25,
+      splitByGrapheme: true,
+      editable: true,
+    });
+    canvas.add(text);
+    setTool('select');
+    canvas.setActiveObject(text);
+    text.enterEditing();
+    text.selectAll();
+    canvas.requestRenderAll();
+    saveState();
+    document.body.classList.add('has-content');
+  }
+
+  // ---------- images ----------
+
+  function insertImage(file, dropPoint, offsetIndex) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      fabric.Image.fromURL(reader.result, function (img) {
+        var zoom = canvas.getZoom() || 1;
+        var maxW = Math.min(520, (canvas.getWidth() / zoom) * 0.6);
+        var maxH = Math.min(520, (canvas.getHeight() / zoom) * 0.6);
+        var scale = Math.min(1, maxW / img.width, maxH / img.height);
+        img.scale(scale);
+        var center = dropPoint || sceneCenter();
+        var offset = (offsetIndex || 0) * 26;
+        img.set({
+          left: center.x - img.getScaledWidth() / 2 + offset,
+          top: center.y - img.getScaledHeight() / 2 + offset,
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,.14)', blur: 18, offsetX: 0, offsetY: 6 }),
+        });
+        canvas.add(img);
+        setTool('select');
+        canvas.setActiveObject(img);
+        canvas.requestRenderAll();
+        saveState();
+        document.body.classList.add('has-content');
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function scenePointFromClient(e) {
+    var rect = canvas.upperCanvasEl.getBoundingClientRect();
+    var point = new fabric.Point(e.clientX - rect.left, e.clientY - rect.top);
+    return fabric.util.transformPoint(point, fabric.util.invertTransform(canvas.viewportTransform));
+  }
+
+  // ---------- ProcessOn-style anchors (hover an unselected node) ----------
+
+  function updateNodeAnchors() {
+    var layer = $('nodeAnchors');
+    if (!layer || !canvas || loading) return;
+    // Never show connection dots on the selection frame: while a node is
+    // selected the only controls are the window-style resize handles.
+    var active = canvas.getActiveObject();
+    var node = active ? null : hoverNode;
+    var valid = node
+      && node.visible !== false
+      && node.type !== 'connector'
+      && node.type !== 'activeSelection'
+      && !node.isEditing
+      && state.tool === 'select'
+      && !panning
+      && !spaceDown
+      && !transformingNode
+      && !anchorDrag;
+    if (!valid) {
+      layer.classList.remove('show');
+      return;
+    }
+    var rect = nodeSceneBounds(node);
+    var transform = canvas.viewportTransform;
+    var tl = fabric.util.transformPoint(new fabric.Point(rect.left, rect.top), transform);
+    var zoom = canvas.getZoom();
+    var w = rect.width * zoom;
+    var h = rect.height * zoom;
+    if (w < 1 || h < 1) {
+      layer.classList.remove('show');
+      return;
+    }
+    var points = {
+      top: { x: tl.x + w / 2, y: tl.y },
+      right: { x: tl.x + w, y: tl.y + h / 2 },
+      bottom: { x: tl.x + w / 2, y: tl.y + h },
+      left: { x: tl.x, y: tl.y + h / 2 },
+    };
+    Array.prototype.forEach.call(layer.querySelectorAll('.node-anchor'), function (dot) {
+      var p = points[dot.getAttribute('data-side')];
+      if (!p) return;
+      dot.style.left = p.x + 'px';
+      dot.style.top = p.y + 'px';
+    });
+    layer.classList.add('show');
+  }
+
+  function clearHoverAnchor() {
+    clearTimeout(anchorHideTimer);
+    hoverNode = null;
+    updateNodeAnchors();
+  }
+
+  function scheduleAnchorHide() {
+    clearTimeout(anchorHideTimer);
+    anchorHideTimer = setTimeout(function () {
+      if (canvas.getActiveObject() || anchorDrag) return;
+      hoverNode = null;
+      updateNodeAnchors();
+    }, 500);
+  }
+
+  function nodeAtScenePoint(point) {
+    var objects = canvas.getObjects();
+    for (var i = objects.length - 1; i >= 0; i--) {
+      var obj = objects[i];
+      if (!obj || obj.visible === false) continue;
+      if (obj.type === 'connector' || obj.globalCompositeOperation === 'destination-out') continue;
+      var rect = nodeSceneBounds(obj);
+      if (point.x >= rect.left && point.x <= rect.left + rect.width
+        && point.y >= rect.top && point.y <= rect.top + rect.height) {
+        return obj;
+      }
+    }
+    return null;
+  }
+
+  // Slightly inflated hit test, so hover anchors appear before the pointer is
+  // exactly on the border (the dots sit half outside the shape).
+  function nodeAtScenePointPadded(point, pad) {
+    var objects = canvas.getObjects();
+    for (var i = objects.length - 1; i >= 0; i--) {
+      var obj = objects[i];
+      if (!obj || obj.visible === false) continue;
+      if (obj.type === 'connector' || obj.type === 'activeSelection'
+        || obj.globalCompositeOperation === 'destination-out') continue;
+      var rect = nodeSceneBounds(obj);
+      if (point.x >= rect.left - pad && point.x <= rect.left + rect.width + pad
+        && point.y >= rect.top - pad && point.y <= rect.top + rect.height + pad) {
+        return obj;
+      }
+    }
+    return null;
+  }
+
+  function endAnchorDrag(e) {
+    if (!anchorDrag) return;
+    var source = anchorDrag.source;
+    var sourceAnchor = anchorDrag.side;
+    var moved = Math.hypot(e.clientX - anchorDrag.startX, e.clientY - anchorDrag.startY) > 3;
+    var point = scenePointFromClient(e);
+    var target = nodeAtScenePoint(point);
+    anchorDrag = null;
+    connectSource = null;
+    connectHighlight = null;
+    connectPointer = null;
+    connectAnchor = '';
+    if (target && target !== source) {
+      var targetAnchor = nearestPortSide(nodeSceneBounds(target), point);
+      var connector = createConnector(source, target, sourceAnchor, targetAnchor);
+      if (connector) {
+        canvas.setActiveObject(connector);
+        toast('已连线');
+      }
+    } else if (!moved) {
+      // Tapping a port starts point-to-point connect mode from that port.
+      setTool('connect');
+      connectSource = source;
+      connectAnchor = sourceAnchor;
+      connectHighlight = source;
+      connectPointer = null;
+      canvas.requestRenderAll();
+      toast('点击另一个对象完成连线');
+    }
+    updateNodeAnchors();
+    canvas.requestRenderAll();
+    schedulePersist();
+  }
+
+  function bindNodeAnchors() {
+    Array.prototype.forEach.call(document.querySelectorAll('.node-anchor'), function (dot) {
+      dot.addEventListener('pointerenter', function () {
+        clearTimeout(anchorHideTimer);
+      });
+      dot.addEventListener('pointerleave', function () {
+        if (!anchorDrag) scheduleAnchorHide();
+      });
+      dot.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || !canvas) return;
+        var source = hoverNode || canvas.getActiveObject();
+        if (!source || source.type === 'connector' || source.type === 'activeSelection') return;
+        e.preventDefault();
+        e.stopPropagation();
+        clearTimeout(anchorHideTimer);
+        anchorDrag = {
+          source: source,
+          side: dot.getAttribute('data-side'),
+          startX: e.clientX,
+          startY: e.clientY,
+        };
+        connectSource = source;
+        connectHighlight = source;
+        connectAnchor = anchorDrag.side;
+        connectPointer = scenePointFromClient(e);
+        try { dot.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture optional */ }
+        canvas.requestRenderAll();
+      });
+      dot.addEventListener('pointermove', function (e) {
+        if (!anchorDrag) return;
+        e.preventDefault();
+        e.stopPropagation();
+        connectPointer = scenePointFromClient(e);
+        canvas.requestRenderAll();
+      });
+      dot.addEventListener('pointerup', function (e) {
+        if (!anchorDrag) return;
+        e.preventDefault();
+        e.stopPropagation();
+        endAnchorDrag(e);
+      });
+      dot.addEventListener('pointercancel', function () {
+        if (!anchorDrag) return;
+        anchorDrag = null;
+        connectSource = null;
+        connectHighlight = null;
+        connectPointer = null;
+        connectAnchor = '';
+        updateNodeAnchors();
+        canvas.requestRenderAll();
+      });
+    });
+    window.addEventListener('blur', function () {
+      anchorDrag = null;
+      hoverNode = null;
+      connectSource = null;
+      connectHighlight = null;
+      connectPointer = null;
+      connectAnchor = '';
+      updateNodeAnchors();
+    });
+  }
+
+  // ---------- image drag & drop ----------
+
+  function hasImageFiles(e) {
+    var items = e.dataTransfer && e.dataTransfer.items;
+    if (!items) return false;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === 'file' && /^image\//.test(items[i].type || '')) return true;
+    }
+    return false;
+  }
+
+  function bindImageDrop() {
+    var veil = $('dropVeil');
+    var depth = 0;
+    var hide = function () {
+      depth = 0;
+      if (veil) veil.classList.remove('show');
+    };
+    document.addEventListener('dragenter', function (e) {
+      if (!hasImageFiles(e)) return;
+      e.preventDefault();
+      depth += 1;
+      veil.classList.add('show');
+    });
+    document.addEventListener('dragover', function (e) {
+      if (!hasImageFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+    document.addEventListener('dragleave', function (e) {
+      if (!hasImageFiles(e)) return;
+      depth -= 1;
+      if (depth <= 0) hide();
+    });
+    document.addEventListener('drop', function (e) {
+      if (!hasImageFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      hide();
+      var point = scenePointFromClient(e);
+      var files = Array.prototype.slice.call(e.dataTransfer.files).filter(function (file) {
+        return /^image\//.test(file.type || '');
+      });
+      files.forEach(function (file, index) { insertImage(file, point, index); });
+      if (files.length) document.body.classList.add('has-content');
+    });
+    window.addEventListener('blur', hide);
+  }
+
+  function sceneCenter() {
+    var inv = fabric.util.invertTransform(canvas.viewportTransform);
+    return fabric.util.transformPoint({ x: canvas.getWidth() / 2, y: canvas.getHeight() / 2 }, inv);
+  }
+
+  // ---------- history ----------
+
+  function serialize() {
+    return JSON.stringify(canvas.toJSON());
+  }
+
+  function saveState() {
+    if (!canvas || loading) return;
+    var snapshot = serialize();
+    if (undoStack[undoStack.length - 1] === snapshot) {
+      schedulePersist();
+      return;
+    }
+    undoStack.push(snapshot);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack = [];
+    updateHistoryUI();
+    schedulePersist();
+    document.body.classList.toggle('has-content', canvas.getObjects().length > 0);
+    updateRecoverChip();
+  }
+
+  function loadSnapshot(snapshot) {
+    loading = true;
+    canvas.loadFromJSON(JSON.parse(snapshot), function () {
+      loading = false;
+      canvas.backgroundColor = '';
+      bindConnectors();
+      setTool('select');
+      updateHistoryUI();
+      canvas.requestRenderAll();
+      schedulePersist();
+      document.body.classList.toggle('has-content', canvas.getObjects().length > 0);
+      updateRecoverChip();
+    });
+  }
+
+  function undo() {
+    if (loading || undoStack.length < 2) return;
+    redoStack.push(undoStack.pop());
+    loadSnapshot(undoStack[undoStack.length - 1]);
+  }
+
+  function redo() {
+    if (loading || !redoStack.length) return;
+    var snapshot = redoStack.pop();
+    undoStack.push(snapshot);
+    loadSnapshot(snapshot);
+  }
+
+  function updateHistoryUI() {
+    var undoBtn = $('btnUndo');
+    var redoBtn = $('btnRedo');
+    if (undoBtn) undoBtn.disabled = undoStack.length < 2;
+    if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+  }
+
+  function deleteSelection() {
+    var active = canvas.getActiveObjects();
+    if (!active.length) return;
+    var removedIds = {};
+    active.forEach(function (obj) {
+      if (obj.flowId) removedIds[obj.flowId] = true;
+    });
+    canvas.discardActiveObject();
+    active.forEach(function (obj) { canvas.remove(obj); });
+    // Connectors attached to deleted objects go with them.
+    canvas.getObjects().slice().forEach(function (obj) {
+      if (obj.type === 'connector' && (removedIds[obj.sourceId] || removedIds[obj.targetId])) {
+        canvas.remove(obj);
+      }
+    });
+    canvas.requestRenderAll();
+    saveState();
+    updateRecoverChip();
+  }
+
+  // ---------- pan / zoom ----------
+
+  function updateZoomLabel() {
+    $('zoomReset').textContent = Math.round(canvas.getZoom() * 100) + '%';
+  }
+
+  function setZoom(zoom, point) {
+    zoom = clamp(zoom, 0.2, 4);
+    var p = point || { x: canvas.getWidth() / 2, y: canvas.getHeight() / 2 };
+    canvas.zoomToPoint(new fabric.Point(p.x, p.y), zoom);
+    updateZoomLabel();
+    scheduleViewSave();
+  }
+
+  function scheduleViewSave() {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(function () {
+      schedulePersist();
+      updateRecoverChip();
+    }, 350);
+  }
+
+  function fitToContent() {
+    var objects = canvas.getObjects().filter(function (obj) {
+      return obj.type !== 'connector'
+        && obj.globalCompositeOperation !== 'destination-out'
+        && obj.visible !== false;
+    });
+    if (!objects.length) {
+      canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+      updateZoomLabel();
+      schedulePersist();
+      updateRecoverChip();
+      return;
+    }
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    objects.forEach(function (obj) {
+      var rect = nodeSceneBounds(obj);
+      minX = Math.min(minX, rect.left);
+      minY = Math.min(minY, rect.top);
+      maxX = Math.max(maxX, rect.left + rect.width);
+      maxY = Math.max(maxY, rect.top + rect.height);
+    });
+    var w = canvas.getWidth();
+    var h = canvas.getHeight();
+    var pad = 90;
+    var bw = Math.max(1, maxX - minX);
+    var bh = Math.max(1, maxY - minY);
+    var scale = clamp(Math.min((w - pad * 2) / bw, (h - pad * 2) / bh), 0.2, 2.5);
+    var cx = (minX + maxX) / 2;
+    var cy = (minY + maxY) / 2;
+    canvas.setViewportTransform([scale, 0, 0, scale, w / 2 - cx * scale, h / 2 - cy * scale]);
+    updateZoomLabel();
+    schedulePersist();
+    updateRecoverChip();
+  }
+
+  function updateRecoverChip() {
+    var chip = $('recoverChip');
+    if (!chip || !canvas) return;
+    var objects = canvas.getObjects().filter(function (obj) {
+      return obj.type !== 'connector'
+        && obj.globalCompositeOperation !== 'destination-out'
+        && obj.visible !== false;
+    });
+    if (!objects.length) {
+      chip.classList.remove('show');
+      return;
+    }
+    var onScreen = objects.some(function (obj) {
+      try { return obj.isOnScreen(); } catch (e) { return true; }
+    });
+    chip.classList.toggle('show', !onScreen);
+  }
+
+  function buildZoom() {
+    $('zoomIn').addEventListener('click', function () { setZoom(canvas.getZoom() * 1.25); });
+    $('zoomOut').addEventListener('click', function () { setZoom(canvas.getZoom() / 1.25); });
+    $('zoomReset').addEventListener('click', function () { setZoom(1); });
+    $('btnFit').addEventListener('click', fitToContent);
+  }
+
+  // ---------- theme / palette ----------
+
+  function neutralInks(previousInk) {
+    var list = ['#ffffff', '#000000', '#f5f5f7', '#f6f4ea', '#1d1d1f'];
+    if (previousInk) list.push(String(previousInk).toLowerCase());
+    return list;
+  }
+
+  function tintedInk(value, inks) {
+    try {
+      var color = new fabric.Color(value);
+      var alpha = color.getAlpha();
+      if (alpha <= 0 || alpha >= 1) return null;
+      var rgb = color.getSource();
+      for (var i = 0; i < inks.length; i++) {
+        var ink = new fabric.Color(inks[i]).getSource();
+        if (ink[0] === rgb[0] && ink[1] === rgb[1] && ink[2] === rgb[2]) return alpha;
+      }
+    } catch (e) { /* not a parseable color */ }
+    return null;
+  }
+
+  function swapInk(obj, inks, nextInk) {
+    if (!obj || obj.type === 'sticky' || obj.type === 'image') return false;
+    var changed = false;
+    if (obj.type === 'group' && obj.getObjects) {
+      obj.getObjects().forEach(function (child) {
+        if (swapInk(child, inks, nextInk)) changed = true;
+      });
+      if (changed) obj.set('dirty', true);
+      return changed;
+    }
+    if (obj.stroke && inks.indexOf(String(obj.stroke).toLowerCase()) !== -1) {
+      obj.set('stroke', nextInk);
+      changed = true;
+    }
+    if (obj.fill && inks.indexOf(String(obj.fill).toLowerCase()) !== -1) {
+      obj.set('fill', nextInk);
+      changed = true;
+    } else if (obj.fill) {
+      var alpha = tintedInk(obj.fill, inks);
+      if (alpha !== null) {
+        obj.set('fill', tint(nextInk, alpha));
+        changed = true;
+      }
+    }
+    if (changed) obj.set('dirty', true);
+    return changed;
+  }
+
+  function applyTheme(name, shouldPersist) {
+    if (!THEMES[name]) name = 'paper';
+    var previous = THEMES[state.theme] || THEMES.paper;
+    var userAction = shouldPersist !== false;
+    var theme = THEMES[name];
+    var recolored = false;
+    // Switch the surface first so a bad object can never block the theme.
+    state.theme = name;
+    if (wrap) wrap.setAttribute('data-board', name);
+    // Switching board theme flips neutral ink so drawings stay visible
+    // (white chalk -> dark ink on paper, and back).
+    if (previous.ink !== theme.ink && canvas) {
+      var inks = neutralInks(previous.ink);
+      try {
+        canvas.getObjects().forEach(function (obj) {
+          if (obj.type === 'connector') {
+            var current = String(obj.connectorColor || '').toLowerCase();
+            if (inks.indexOf(current) !== -1) {
+              obj.set('connectorColor', theme.ink);
+              obj.set('dirty', true);
+              recolored = true;
+            }
+            return;
+          }
+          if (obj.type === 'sticky' || obj.type === 'image') return;
+          if (swapInk(obj, inks, theme.ink)) recolored = true;
+        });
+      } catch (e) { /* keep the surface change even if recolor fails */ }
+    }
+    if (state.color === previous.ink) state.color = theme.ink;
+    if (theme.colors.indexOf(state.color) === -1) state.color = theme.ink;
+    if (canvas) {
+      canvas.backgroundColor = '';
+      updateBrush();
+      canvas.requestRenderAll();
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-board-theme]'), function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-board-theme') === name);
+    });
+    renderPalette();
+    if (recolored) saveState();
+    else if (userAction) schedulePersist();
+    setTimeout(updateRecoverChip, 0);
+  }
+
+  function renderPalette() {
+    var theme = THEMES[state.theme];
+    var swatches = $('swatches');
+    if (swatches) {
+      swatches.innerHTML = '';
+      theme.colors.forEach(function (color) {
+        var dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'swatch' + (color === state.color ? ' active' : '');
+        dot.style.background = color;
+        dot.title = color;
+        dot.addEventListener('click', function () { setColor(color); });
+        swatches.appendChild(dot);
+      });
+    }
+    var noteSwatches = $('noteSwatches');
+    if (noteSwatches) {
+      noteSwatches.innerHTML = '';
+      NOTE_COLORS.forEach(function (color) {
+        var dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'swatch' + (color === state.noteColor ? ' active' : '');
+        dot.style.background = color;
+        dot.addEventListener('click', function () { setNoteColor(color); });
+        noteSwatches.appendChild(dot);
+      });
+    }
+    var wellDot = $('colorWellDot');
+    if (wellDot) wellDot.style.background = state.color;
+    var range = $('widthRange');
+    var value = $('widthValue');
+    if (range) range.value = state.width;
+    if (value) value.textContent = state.width;
+  }
+
+  function setColor(color) {
+    state.color = color;
+    updateBrush();
+    var active = canvas && canvas.getActiveObject();
+    if (active && active.type !== 'sticky') recolor(active, color);
+    renderPalette();
+    if (active) {
+      canvas.requestRenderAll();
+      saveState();
+    }
+    schedulePersist();
+  }
+
+  function fillAlpha(value) {
+    try {
+      var alpha = new fabric.Color(value).getAlpha();
+      return alpha > 0 && alpha < 1 ? alpha : null;
+    } catch (e) { return null; }
+  }
+
+  function recolor(obj, color) {
+    if (!obj || obj.type === 'sticky') return;
+    if (obj.type === 'connector') {
+      obj.set({ connectorColor: color, dirty: true });
+      return;
+    }
+    if (obj.type === 'group' && obj.getObjects) {
+      obj.getObjects().forEach(function (child) { recolor(child, color); });
+      obj.set('dirty', true);
+      return;
+    }
+    if (obj.type === 'textbox' || obj.type === 'text' || obj.type === 'i-text') {
+      obj.set('fill', color);
+    } else {
+      if (obj.stroke) obj.set('stroke', color);
+      if (obj.type === 'polygon' && obj.fill && obj.fill !== 'transparent') {
+        obj.set('fill', color);
+      } else {
+        var alpha = fillAlpha(obj.fill);
+        if (alpha !== null) obj.set('fill', tint(color, alpha));
+      }
+    }
+    obj.set('dirty', true);
+  }
+
+  function setNoteColor(color) {
+    state.noteColor = color;
+    var active = canvas && canvas.getActiveObject();
+    if (active && active.type === 'sticky') {
+      active.set('backgroundColor', color);
+      canvas.requestRenderAll();
+      saveState();
+    }
+    renderPalette();
+    schedulePersist();
+  }
+
+  function setWidth(width) {
+    state.width = clamp(Number(width) || 1, 1, 24);
+    updateBrush();
+    var active = canvas && canvas.getActiveObject();
+    if (active && active.type !== 'sticky') {
+      applyWidth(active, state.width);
+      canvas.requestRenderAll();
+      saveState();
+    }
+    renderPalette();
+    schedulePersist();
+  }
+
+  function applyWidth(obj, width) {
+    if (!obj || obj.type === 'sticky') return;
+    if (obj.type === 'connector') {
+      obj.set({ connectorWidth: clamp(width * 0.75, 1.5, 6), dirty: true });
+      return;
+    }
+    if (obj.type === 'group' && obj.getObjects) {
+      obj.getObjects().forEach(function (child) { applyWidth(child, width); });
+      return;
+    }
+    if (obj.stroke) obj.set('strokeWidth', width);
+  }
+
+  // ---------- UI wiring ----------
+
+  function bindUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var tool = btn.getAttribute('data-tool');
+        if (tool === 'shape') {
+          if ($('shapePop').classList.contains('open')) {
+            closePopovers();
+            return;
+          }
+          setTool('shape');
+          togglePopover('shapePop');
+          return;
+        }
+        if (tool === 'connect') {
+          if ($('connectPop').classList.contains('open') && state.tool === 'connect') {
+            closePopovers();
+            return;
+          }
+          setTool('connect');
+          $('connectPop').classList.add('open');
+          toast('拖动或依次点击两个对象完成连线');
+          return;
+        }
+        setTool(tool);
+      });
+    });
+
+    $('btnImage').addEventListener('click', function () { $('imageInput').click(); });
+    $('imageInput').addEventListener('change', function (e) {
+      insertImage(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    });
+
+    $('colorWell').addEventListener('click', function () { togglePopover('colorPop'); });
+    $('widthRange').addEventListener('input', function (e) { setWidth(e.target.value); });
+
+    $('btnUndo').addEventListener('click', undo);
+    $('btnRedo').addEventListener('click', redo);
+
+    $('btnMore').addEventListener('click', function (e) {
+      e.stopPropagation();
+      $('moreMenu').classList.toggle('open');
+      closePopovers(true);
+    });
+    $('btnExportPng').addEventListener('click', exportPNG);
+    $('menuSave').addEventListener('click', function () { saveToFile(); closeMenu(); });
+    $('menuLoad').addEventListener('click', function () { $('jsonInput').click(); closeMenu(); });
+    $('menuClear').addEventListener('click', function () { clearBoard(); closeMenu(); });
+    $('jsonInput').addEventListener('change', function (e) {
+      loadFromFile(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-board-theme]'), function (btn) {
+      btn.addEventListener('click', function () {
+        applyTheme(btn.getAttribute('data-board-theme'));
+        closeMenu();
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-line-style]'), function (btn) {
+      btn.addEventListener('click', function () {
+        applyConnectorStyle({ lineStyle: btn.getAttribute('data-line-style') });
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-arrows]'), function (btn) {
+      btn.addEventListener('click', function () {
+        applyConnectorStyle({ arrows: btn.getAttribute('data-arrows') });
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-conn-route]'), function (btn) {
+      btn.addEventListener('click', function () {
+        applyConnectorStyle({ route: btn.getAttribute('data-conn-route') });
+      });
+    });
+    $('recoverChip').addEventListener('click', fitToContent);
+
+    document.addEventListener('pointerdown', function (e) {
+      var target = e.target;
+      if (target.closest && target.closest('.popover')) return;
+      if (target.closest && target.closest('#colorWell, #btnShape, #shapePop, #colorPop')) return;
+      // Pointerdown on a menu item must not close the menu before click fires.
+      var inMenu = target.closest && target.closest('#btnMore, #moreMenu');
+      closePopovers(true);
+      if (!inMenu) closeMenu();
+    });
+  }
+
+  function closePopovers(exceptMore) {
+    $('shapePop').classList.remove('open');
+    $('colorPop').classList.remove('open');
+    $('connectPop').classList.remove('open');
+    if (!exceptMore) $('moreMenu').classList.remove('open');
+  }
+
+  function closeMenu() { $('moreMenu').classList.remove('open'); }
+
+  function togglePopover(id) {
+    var el = $(id);
+    var wasOpen = el.classList.contains('open');
+    closePopovers(true);
+    if (!wasOpen) el.classList.add('open');
+  }
+
+  function renderShapeGrid() {
+    var grid = $('shapeGrid');
+    grid.innerHTML = '';
+    SHAPES.forEach(function (shape) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shape-opt' + (state.shape === shape.key ? ' active' : '');
+      btn.title = shape.name;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+        + SHAPE_ICONS[shape.key] + '</svg>';
+      btn.addEventListener('click', function () {
+        state.shape = shape.key;
+        Array.prototype.forEach.call(grid.querySelectorAll('.shape-opt'), function (node) {
+          node.classList.toggle('active', node === btn);
+        });
+        setTool('shape');
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  // ---------- keyboard ----------
+
+  function onKeyDown(e) {
+    if (isTyping()) {
+      if (e.key === 'Escape') {
+        var editing = canvas.getActiveObject();
+        if (editing && editing.isEditing) editing.exitEditing();
+      }
+      return;
+    }
+    if (e.code === 'Space' && !e.repeat) {
+      spaceDown = true;
+      e.preventDefault();
+      // Cancel a stroke that was already in progress before Space went down.
+      if (canvas._isCurrentlyDrawing) {
+        canvas._isCurrentlyDrawing = false;
+        canvas.clearContext(canvas.contextTop);
+      }
+      canvas.defaultCursor = 'grab';
+      canvas.isDrawingMode = false;
+      canvas.selection = false;
+      return;
+    }
+    var mod = e.ctrlKey || e.metaKey;
+    var key = e.key.toLowerCase();
+    if (mod) {
+      if (key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+      if ((key === 'y') || (key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
+      if (key === '0') { e.preventDefault(); fitToContent(); return; }
+      if (key === 'd') {
+        e.preventDefault();
+        duplicateSelection();
+        return;
+      }
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      deleteSelection();
+      return;
+    }
+    if (e.key === 'Escape') {
+      closePopovers();
+      canvas.discardActiveObject();
+      setTool('select');
+      canvas.requestRenderAll();
+      return;
+    }
+    var tools = { v: 'select', p: 'pen', e: 'eraser', n: 'sticky', t: 'text' };
+    if (tools[key]) {
+      setTool(tools[key]);
+      return;
+    }
+    if (key === 'r' || key === 'c' || key === 'a' || key === 'l' || key === 'd') {
+      var shapeMap = { r: 'rect', c: 'circle', a: 'arrow', l: 'line', d: 'dash' };
+      state.shape = shapeMap[key];
+      renderShapeGrid();
+      setTool('shape');
+      return;
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      var active = canvas.getActiveObjects();
+      if (!active.length) return;
+      e.preventDefault();
+      var step = e.shiftKey ? 10 : 1;
+      var dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+      var dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      active.forEach(function (obj) {
+        obj.set({ left: obj.left + dx, top: obj.top + dy });
+        obj.setCoords();
+      });
+      canvas.requestRenderAll();
+      clearTimeout(undoStack._nudgeTimer);
+      undoStack._nudgeTimer = setTimeout(saveState, 400);
+    }
+  }
+
+  function onKeyUp(e) {
+    if (e.code === 'Space') {
+      spaceDown = false;
+      if (!panning) applyToolState();
+    }
+  }
+
+  function duplicateSelection() {
+    var objects = canvas.getActiveObjects().filter(function (obj) {
+      return obj.type !== 'connector';
+    });
+    if (!objects.length) return;
+    var pending = objects.length;
+    var clones = [];
+    objects.forEach(function (obj) {
+      obj.clone(function (clone) {
+        // A duplicated node must not inherit the original's connector id.
+        delete clone.flowId;
+        clone.set({ left: obj.left + 24, top: obj.top + 24 });
+        clone.setCoords();
+        canvas.add(clone);
+        clones.push(clone);
+        pending -= 1;
+        if (pending === 0) {
+          canvas.discardActiveObject();
+          if (clones.length === 1) canvas.setActiveObject(clones[0]);
+          else canvas.setActiveObject(new fabric.ActiveSelection(clones, { canvas: canvas }));
+          canvas.requestRenderAll();
+          saveState();
+        }
+      });
+    });
+  }
+
+  // ---------- persistence ----------
+
+  function schedulePersist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 260);
+  }
+
+  function persist() {
+    if (!canvas || loading) return;
+    try {
+      var result = window.vibekit.storage.set('wb-data', {
+        json: canvas.toJSON(),
+        theme: state.theme,
+        bb: state.theme === 'chalk',
+        color: state.color,
+        width: state.width,
+        noteColor: state.noteColor,
+        shape: state.shape,
+        vpt: canvas.viewportTransform,
+      });
+      if (result && typeof result.catch === 'function') result.catch(function () {});
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  function autoLoad() {
+    try {
+      window.vibekit.storage.get('wb-data').then(function (data) {
+        if (!data || !data.json) {
+          saveState();
+          return;
+        }
+        loading = true;
+        var theme = data.theme || (data.bb === false ? 'paper' : 'chalk');
+        state.theme = THEMES[theme] ? theme : 'paper';
+        state.color = data.color || THEMES[state.theme].ink;
+        state.width = clamp(Number(data.width) || 3, 1, 24);
+        state.noteColor = data.noteColor || NOTE_COLORS[0];
+        state.shape = data.shape || 'rect';
+        canvas.loadFromJSON(data.json, function () {
+          loading = false;
+          canvas.backgroundColor = '';
+          if (Array.isArray(data.vpt) && data.vpt.length === 6) {
+            canvas.setViewportTransform(data.vpt);
+          }
+          bindConnectors();
+          applyTheme(state.theme, false);
+          renderShapeGrid();
+          setTool('select');
+          updateZoomLabel();
+          canvas.requestRenderAll();
+          saveState();
+          document.body.classList.toggle('has-content', canvas.getObjects().length > 0);
+          updateRecoverChip();
+        });
+      }).catch(function () { saveState(); });
+    } catch (e) { saveState(); }
+  }
+
+  function saveToFile() {
+    var payload = JSON.stringify({
+      json: canvas.toJSON(),
+      theme: state.theme,
+      bb: state.theme === 'chalk',
+      color: state.color,
+      width: state.width,
+      noteColor: state.noteColor,
+      vpt: canvas.viewportTransform,
+    });
+    download(payload, 'application/json', 'vibekit-board-' + stamp() + '.json');
+    toast('工程已导出');
+  }
+
+  function loadFromFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (!data || !data.json) throw new Error('missing board data');
+        loading = true;
+        var theme = data.theme || (data.bb === false ? 'paper' : 'chalk');
+        state.theme = THEMES[theme] ? theme : 'paper';
+        state.color = data.color || THEMES[state.theme].ink;
+        state.width = clamp(Number(data.width) || 3, 1, 24);
+        state.noteColor = data.noteColor || NOTE_COLORS[0];
+        canvas.loadFromJSON(data.json, function () {
+          loading = false;
+          canvas.backgroundColor = '';
+          if (Array.isArray(data.vpt) && data.vpt.length === 6) canvas.setViewportTransform(data.vpt);
+          bindConnectors();
+          applyTheme(state.theme, false);
+          renderShapeGrid();
+          setTool('select');
+          updateZoomLabel();
+          canvas.requestRenderAll();
+          saveState();
+          updateRecoverChip();
+          toast('工程已载入');
+        });
+      } catch (err) {
+        toast('文件格式不正确');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function exportPNG() {
+    var active = canvas.getActiveObject();
+    canvas.discardActiveObject();
+    var previousBg = canvas.backgroundColor;
+    // Render on transparency so destination-out eraser strokes only remove ink,
+    // then composite the result over the board color.
+    canvas.backgroundColor = '';
+    canvas.renderAll();
+    var data = null;
+    var layer = null;
+    try {
+      if (canvas.toCanvasElement) layer = canvas.toCanvasElement(2);
+      else data = canvas.toDataURL({ format: 'png', multiplier: 2 });
+    } finally {
+      canvas.backgroundColor = previousBg;
+      if (active) canvas.setActiveObject(active);
+      canvas.requestRenderAll();
+    }
+    if (layer) {
+      var out = document.createElement('canvas');
+      out.width = layer.width;
+      out.height = layer.height;
+      var ctx = out.getContext('2d');
+      ctx.fillStyle = THEMES[state.theme].bg;
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(layer, 0, 0);
+      data = out.toDataURL('image/png');
+    }
+    var a = document.createElement('a');
+    a.href = data;
+    a.download = 'vibekit-board-' + stamp() + '.png';
+    a.click();
+    toast('图片已导出');
+  }
+
+  function clearBoard() {
+    if (!canvas.getObjects().length) {
+      toast('画布已经是空的');
+      return;
+    }
+    canvas.getObjects().slice().forEach(function (obj) { canvas.remove(obj); });
+    canvas.discardActiveObject();
+    clearConnectState();
+    document.body.classList.remove('has-content');
+    canvas.requestRenderAll();
+    saveState();
+    updateRecoverChip();
+    updateNodeAnchors();
+    toast('画布已清除，可撤销');
+  }
+
+  function stamp() {
+    var d = new Date();
+    return d.getFullYear()
+      + String(d.getMonth() + 1).padStart(2, '0')
+      + String(d.getDate()).padStart(2, '0')
+      + '-' + String(d.getHours()).padStart(2, '0')
+      + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function download(content, type, filename) {
+    var blob = new Blob([content], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  init();
+})();
 </script>
 </body>
 </html>

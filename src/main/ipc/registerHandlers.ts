@@ -28,6 +28,7 @@ import type { CompareService } from '../services/CompareService';
 import type { AutomationService } from '../services/AutomationService';
 import type { FileOrganizerService } from '../services/FileOrganizerService';
 import { createDirectories, listDirectory, movePath, readDirectoryTree, renamePath } from '../services/file/fileOps';
+import { applyLaunchAtStartup } from '../utils/loginItem';
 import type { UpdateService } from '../services/UpdateService';
 
 const RECORDER_PLUGIN_ID = 'local.screen-recorder';
@@ -1106,12 +1107,31 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     configService.setValue(dotPath, value);
     if (dotPath === 'appearance.glassOpacity') broadcastGlassOpacity();
     if (dotPath === 'appearance.themeMode') broadcastTheme();
+    if (dotPath === 'general.launchAtStartup') applyLaunchAtStartup(value === true);
     return true;
   });
-  ipcMain.handle(IPC.SETTINGS_RESET, () => { configService.reset(); broadcastGlassOpacity(); broadcastTheme(); return true; });
+  ipcMain.handle(IPC.SETTINGS_RESET, () => {
+    configService.reset();
+    applyLaunchAtStartup(false);
+    broadcastGlassOpacity();
+    broadcastTheme();
+    return true;
+  });
   ipcMain.handle(IPC.SETTINGS_EXPORT, () => configService.exportAll());
-  ipcMain.handle(IPC.SETTINGS_IMPORT, (_e, json: string) => { configService.importAll(json); broadcastGlassOpacity(); broadcastTheme(); return true; });
-  ipcMain.handle(IPC.SETTINGS_CLEAR_DATA, () => { configService.reset(); broadcastGlassOpacity(); broadcastTheme(); return true; });
+  ipcMain.handle(IPC.SETTINGS_IMPORT, (_e, json: string) => {
+    configService.importAll(json);
+    applyLaunchAtStartup(configService.get().general.launchAtStartup);
+    broadcastGlassOpacity();
+    broadcastTheme();
+    return true;
+  });
+  ipcMain.handle(IPC.SETTINGS_CLEAR_DATA, () => {
+    configService.reset();
+    applyLaunchAtStartup(false);
+    broadcastGlassOpacity();
+    broadcastTheme();
+    return true;
+  });
 
   // --- Recorder handlers ---
   ipcMain.handle(IPC.RECORDER_GET_SOURCES, async () => {
