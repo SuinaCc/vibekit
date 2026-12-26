@@ -10,7 +10,7 @@
 
 [![GitHub Release](https://img.shields.io/badge/download-latest%20release-8B5CF6)](https://github.com/SuinaCc/vibekit/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows-6366F1)](https://github.com/SuinaCc/vibekit/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-D946EF)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 [![Electron](https://img.shields.io/badge/Electron-44-47848F)](https://www.electronjs.org/)
 
 </div>
@@ -118,4 +118,4 @@ await window.vibekit.storage.set('key', { hello: 'world' });
 
 ## 📄 License
 
-[MIT](LICENSE) © SuinaCc
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，Copyright (c) 2026 SuinaCc。该许可证为源码可用许可证，不属于 OSI 认可的开源许可证；GitHub 会归类为 Other。
